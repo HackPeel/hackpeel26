@@ -15,6 +15,44 @@ const Sponsors = () => {
   const tiersReveal = useScrollReveal();
   const sponsorsReveal = useScrollReveal();
 
+  const sponsorsByTier = [
+    {
+      name: "Platinum",
+      sponsors: [
+        { name: "The Woodlands Secondary School", href: "https://thewoodlandsss.peelschools.org/", logo: "/woodlands.png" },
+        { name: "McMaster University: Faculty of Engineering", href: "https://www.eng.mcmaster.ca/", logo: "/mcmaster.png" },
+        { name: "ElevenLabs", href: "https://elevenlabs.io/", logo: "/elevenlabs.png", inverted: true },
+        { name: "Interview Cake", href: "https://www.interviewcake.com/", logo: "/interviewcake.svg", inverted: true },
+      ],
+    },
+    {
+      name: "Gold",
+      sponsors: [
+        { name: "Featherless", href: "https://featherless.ai/", logo: "/featherless.svg", inverted: true },
+        { name: "Code Crafters", href: "https://codecrafters.io/", logo: "/codecrafters.png" },
+        { name: ".xyz", href: "https://gen.xyz/", logo: "/xyz.png", inverted: true },
+      ],
+    },
+    {
+      name: "Silver",
+      sponsors: [
+        { name: "Windscribe", href: "https://windscribe.com/", logo: "/windscribe.png" },
+        { name: "Let's Roam", href: "https://www.letsroam.com/team-building", logo: "/letsroam.png", inverted: true },
+        { name: "Blueprint.io", href: "https://blueprint.io/" },
+      ],
+    },
+    {
+      name: "Bronze",
+      sponsors: [
+        { name: "Anakin", href: "https://anakin.io/", logo: "/anakin.png", inverted: true },
+        { name: "Kariaa", href: "https://www.kariaa.com/", logo: "/kariaa.svg", inverted: true },
+        { name: "probe0", href: "https://probe0.com/" },
+        { name: "Art of Problem Solving", href: "https://artofproblemsolving.com/online", logo: "/aops.png", inverted: true },
+        { name: "PCBWay", href: "https://www.pcbway.com/", logo: "/pcbway.png", inverted: true },
+      ],
+    },
+  ];
+
   const tiers = [
     {
       name: "Platinum",
@@ -145,305 +183,33 @@ const Sponsors = () => {
               </p>
             </div>
 
-            {/* Platinum Sponsors */}
-            <div className="mb-12">
-              <h3 className="text-center text-xl font-display font-semibold bg-gradient-to-r from-zinc-300 via-white to-zinc-400 bg-clip-text text-transparent mb-6 tracking-widest uppercase">
-                Platinum
-              </h3>
-
-              <div className="flex flex-wrap justify-center items-center gap-8 md:gap-12">
-                <TiltCard>
-                  <a
-                    href="https://thewoodlandsss.peelschools.org/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/woodlands.png"
-                        alt="The Woodlands Secondary School"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      The Woodlands
-                      <br />
-                      Secondary School
-                    </p>
-                  </a>
-                </TiltCard>
-                
-                 <TiltCard>
-                  <a
-                    href="https://www.eng.mcmaster.ca/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/mcmaster.png"
-                        alt="McMaster University: Faculty of Engineering"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      McMaster University:
-                      <br />
-                      Faculty of Engineering
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://elevenlabs.io/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/elevenlabs.png"
-                        alt="ElevenLabs"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      ElevenLabs
-                       <br />
-                       ㅤ
-                    </p>
-                  </a>
-                </TiltCard>
+            {sponsorsByTier.map((tier) => (
+              <div key={tier.name} className="mb-12 last:mb-4">
+                <h3 className={`text-center text-xl font-display font-semibold mb-6 tracking-widest uppercase ${
+                  tier.name === "Platinum" ? "bg-gradient-to-r from-zinc-300 via-white to-zinc-400 bg-clip-text text-transparent" :
+                  tier.name === "Gold" ? "text-yellow-400" :
+                  tier.name === "Silver" ? "text-gray-400" : "text-orange-500"
+                }`}>
+                  {tier.name}
+                </h3>
+                <div className="flex flex-wrap justify-center items-center gap-8 md:gap-12">
+                  {tier.sponsors.map((sponsor) => (
+                    <TiltCard key={sponsor.name}>
+                      <a href={sponsor.href} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform">
+                        <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
+                          {sponsor.logo ? (
+                            <img src={sponsor.logo} alt={sponsor.name} className={`w-full h-full object-contain ${sponsor.inverted ? "brightness-0 invert" : ""}`} />
+                          ) : (
+                            <span className="text-2xl font-bold text-center text-primary">{sponsor.name}</span>
+                          )}
+                        </div>
+                        <p className="text-lg font-semibold text-center">{sponsor.name}</p>
+                      </a>
+                    </TiltCard>
+                  ))}
+                </div>
               </div>
-            </div>
-
-            {/* Gold Sponsors */}
-            <div className="mb-12">
-              <h3 className="text-center text-xl font-display font-semibold text-yellow-400 mb-6 tracking-widest uppercase">
-                Gold
-              </h3>
-
-              <div className="flex flex-wrap justify-center items-center gap-8 md:gap-12">
-                <TiltCard>
-                  <a
-                    href="https://featherless.ai/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/featherless.svg"
-                        alt="Featherless"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Featherless
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://codecrafters.io/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/codecrafters.png"
-                        alt="CodeCrafters"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Code Crafters (YC S22)
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://gen.xyz/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/xyz.png"
-                        alt=".xyz"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">.xyz</p>
-                  </a>
-                </TiltCard>
-              </div>
-            </div>
-
-            {/* Silver Sponsors */}
-            <div className="mb-12">
-              <h3 className="text-center text-xl font-display font-semibold text-gray-400 mb-6 tracking-widest uppercase">
-                Silver
-              </h3>
-
-              <div className="flex flex-wrap justify-center items-center gap-8 md:gap-12">
-                <TiltCard>
-                  <a
-                    href="https://windscribe.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/windscribe.png"
-                        alt="Windscribe"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Windscribe
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://anakin.io/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/anakin.png"
-                        alt="Anakin"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Anakin (YC S21)
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://www.interviewcake.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/interviewcake.svg"
-                        alt="Interview Cake"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Interview Cake
-                    </p>
-                  </a>
-                </TiltCard>
-              </div>
-            </div>
-
-            {/* Bronze Sponsors */}
-            <div className="mb-4">
-              <h3 className="text-center text-xl font-display font-semibold text-orange-500 mb-6 tracking-widest uppercase">
-                Bronze
-              </h3>
-
-              <div className="flex flex-wrap justify-center items-center gap-8 md:gap-12">
-                <TiltCard>
-                  <a
-                    href="https://artofproblemsolving.com/online"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/aops.png"
-                        alt="Art of Problem Solving"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Art of Problem Solving
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://www.pcbway.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/pcbway.png"
-                        alt="PCBWay"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      PCBWay
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://www.kariaa.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/kariaa.svg"
-                        alt="Kariaa"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Kariaa
-                    </p>
-                  </a>
-                </TiltCard>
-
-                <TiltCard>
-                  <a
-                    href="https://www.letsroam.com/team-building"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform"
-                  >
-                    <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
-                      <img
-                        src="/letsroam.png"
-                        alt="Let's Roam"
-                        className="w-full h-full object-contain brightness-0 invert"
-                      />
-                    </div>
-                    <p className="text-lg font-semibold text-center">
-                      Let's Roam
-                    </p>
-                  </a>
-                </TiltCard>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
 
