@@ -19,10 +19,9 @@ const Sponsors = () => {
     {
       name: "Platinum",
       sponsors: [
-        { name: "The Woodlands Secondary School", lines: ["The Woodlands", "Secondary School"], href: "https://thewoodlandsss.peelschools.org/", logo: "/woodlands.png" },
+        { name: "The Woodlands Secondary School", lines: ["The Woodlands", "Secondary School"], href: "https://thewoodlandsss.peelschools.org/", logo: "/woodlands.png", preserveColors: true },
         { name: "McMaster University: Faculty of Engineering", lines: ["McMaster University:", "Faculty of Engineering"], href: "https://www.eng.mcmaster.ca/", logo: "/mcmaster.png" },
-        { name: "ElevenLabs", href: "https://elevenlabs.io/", logo: "/elevenlabs.png", inverted: true },
-        { name: "Interview Cake", href: "https://www.interviewcake.com/", logo: "/interviewcake.svg", inverted: true },
+        { name: "ElevenLabs", lines: ["ElevenLabs", " "], href: "https://elevenlabs.io/", logo: "/elevenlabs.png" },
       ],
     },
     {
@@ -31,12 +30,13 @@ const Sponsors = () => {
         { name: "Featherless", href: "https://featherless.ai/", logo: "/featherless.svg", inverted: true },
         { name: "Code Crafters", href: "https://codecrafters.io/", logo: "/codecrafters.png" },
         { name: ".xyz", href: "https://gen.xyz/", logo: "/xyz.png", inverted: true },
+        { name: "Interview Cake", href: "https://www.interviewcake.com/", logo: "/interviewcake.svg" },
       ],
     },
     {
       name: "Silver",
       sponsors: [
-        { name: "Windscribe", href: "https://windscribe.com/", logo: "/windscribe.png" },
+        { name: "Windscribe", href: "https://windscribe.com/", logo: "/windscribe.png", preserveColors: true },
         { name: "Let's Roam", href: "https://www.letsroam.com/team-building", logo: "/letsroam.png", inverted: true },
         { name: "Blueprint.io", href: "https://blueprint.io/", logo: "/blueprint-logo.png" },
         { name: "Art of Problem Solving", href: "https://artofproblemsolving.com/online", logo: "/aops.png", inverted: true },
@@ -198,7 +198,7 @@ const Sponsors = () => {
                       <a href={sponsor.href} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-4 p-8 hover:scale-105 transition-transform">
                         <div className="w-36 h-36 flex items-center justify-center border border-gray-400/20 rounded-lg p-4">
                           {sponsor.logo ? (
-                            <img src={sponsor.logo} alt={sponsor.name} className={`w-full h-full object-contain ${sponsor.inverted ? "brightness-0 invert" : ""}`} />
+                            <img src={sponsor.logo} alt={sponsor.name} className={`w-full h-full object-contain ${sponsor.preserveColors ? "" : "brightness-0 invert"}`} />
                           ) : (
                             <span className="text-2xl font-bold text-center text-primary">{sponsor.name}</span>
                           )}
