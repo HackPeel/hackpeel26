@@ -38,7 +38,7 @@ const Sponsors = () => {
       sponsors: [
         { name: "Windscribe", href: "https://windscribe.com/", logo: "/windscribe.png" },
         { name: "Let's Roam", href: "https://www.letsroam.com/team-building", logo: "/letsroam.png", inverted: true },
-        { name: "Blueprint.io", href: "https://blueprint.io/" },
+        { name: "Blueprint.io", href: "https://blueprint.io/", logo: "/blueprint-logo.png" },
         { name: "Art of Problem Solving", href: "https://artofproblemsolving.com/online", logo: "/aops.png", inverted: true },
       ],
     },
