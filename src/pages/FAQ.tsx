@@ -25,7 +25,7 @@ const FAQ = () => {
         },
         {
           q: "How much does it cost?",
-          a: "hack::peel is completely free! We provide meals, snacks, swag, workshops, and more at no cost to participants.",
+          a: "hack::peel is completely free! We provide meals, snacks, swag, and more at no cost to participants.",
         },
         {
           q: "Do I need a team?",
@@ -59,7 +59,7 @@ const FAQ = () => {
       questions: [
         {
           q: "I've never coded before. Can I still participate?",
-          a: "Absolutely! We have beginner-friendly workshops and mentors who can help you get started. Many first-time hackers have built amazing projects!",
+          a: "Absolutely! Our mentors can help you get started, and many first-time hackers have built amazing projects!",
         },
         {
           q: "What can I build?",

@@ -47,17 +47,16 @@ const Home = () => {
   ];
 
   const stats = [
-    { value: "200+", label: "Participants" },
+    { value: "100+", label: "Participants" },
     { value: "34", label: "Hours" },
     { value: "50+", label: "Projects" },
-    { value: "5+", label: "Workshops" },
   ];
 
   const highlights = [
     {
       icon: Code,
       title: "Beginner Friendly",
-      description: "Never coded before? No problem! We have workshops for all skill levels.",
+      description: "Never coded before? No problem! Mentors are here to help at every skill level.",
     },
     {
       icon: Users,
@@ -146,7 +145,7 @@ const Home = () => {
             statsReveal.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
           }`}
         >
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-12 max-w-5xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-12 max-w-5xl mx-auto">
             {stats.map((stat, index) => (
               <div 
                 key={index} 
@@ -205,7 +204,7 @@ const Home = () => {
               Why <span className="text-primary">hack::peel</span>?
             </h2>
             <p className="text-center text-muted-foreground mb-16 max-w-2xl mx-auto animate-slide-up">
-              Experience the ultimate high school hackathon with top-tier mentorship, workshops, and prizes.
+              Experience the ultimate high school hackathon with top-tier mentorship and prizes.
             </p>
             <div 
               ref={highlightsReveal.ref}
@@ -248,7 +247,7 @@ const Home = () => {
               Ready to Build Something <span className="text-primary">Extraordinary?</span>
             </h2>
             <p className="text-lg md:text-xl text-muted-foreground mb-12 max-w-3xl mx-auto leading-relaxed animate-slide-up" style={{ animationDelay: "0.1s" }}>
-              Join 300+ students from across Peel Region for 34 hours of innovation, learning, and unforgettable experiences.
+              Join 100+ students from across Peel Region for two days of innovation, learning, and unforgettable experiences.
             </p>
             <MagneticButton asChild size="lg" className="relative bg-primary hover:bg-primary/90 text-background font-bold text-lg px-12 py-8 shadow-[0_0_50px_rgba(0,217,255,0.6)] hover:shadow-[0_0_80px_rgba(0,217,255,0.8)] transition-all group overflow-hidden animate-slide-up" style={{ animationDelay: "0.2s" }}>
               <Link to="/register" className="flex items-center gap-3 relative z-10">

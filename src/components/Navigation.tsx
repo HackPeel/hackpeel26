@@ -20,7 +20,6 @@ const Navigation = () => {
   const navLinks = [
     { name: "About", path: "/about" },
     { name: "Schedule", path: "/schedule" },
-    { name: "Workshops", path: "/workshops" },
     { name: "Projects", path: "/projects" },
     { name: "Sponsors", path: "/sponsors" },
     { name: "FAQ", path: "/faq" },

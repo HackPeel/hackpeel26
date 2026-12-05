@@ -11,7 +11,6 @@ import About from "./pages/About";
 import Schedule from "./pages/Schedule";
 import Register from "./pages/Register";
 import Projects from "./pages/Projects";
-import Workshops from "./pages/Workshops";
 import Sponsors from "./pages/Sponsors";
 import FAQ from "./pages/FAQ";
 import Contact from "./pages/Contact";
@@ -36,7 +35,6 @@ const App = () => (
             <Route path="/schedule" element={<PageTransition><Schedule /></PageTransition>} />
             <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
             <Route path="/projects" element={<PageTransition><Projects /></PageTransition>} />
-            <Route path="/workshops" element={<PageTransition><Workshops /></PageTransition>} />
             <Route path="/sponsors" element={<PageTransition><Sponsors /></PageTransition>} />
             <Route path="/faq" element={<PageTransition><FAQ /></PageTransition>} />
             <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />

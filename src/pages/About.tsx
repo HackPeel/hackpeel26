@@ -17,7 +17,7 @@ const About = () => {
     year: "2022",
     title: "Founded",
     description:
-      "Launched by students at The Woodlands Secondary School. Successfully hosted the inaugural event with 200+ participants and over $14,000 in prizes, setting the foundation for the hack::peel community."
+      "Launched by students at The Woodlands Secondary School. Successfully hosted the inaugural event with 100+ participants and over $14,000 in prizes, setting the foundation for the hack::peel community."
   },
   {
     year: "2023",
