@@ -19,8 +19,8 @@ const Sponsors = () => {
     {
       name: "Platinum",
       sponsors: [
-        { name: "The Woodlands Secondary School", href: "https://thewoodlandsss.peelschools.org/", logo: "/woodlands.png" },
-        { name: "McMaster University: Faculty of Engineering", href: "https://www.eng.mcmaster.ca/", logo: "/mcmaster.png" },
+        { name: "The Woodlands Secondary School", lines: ["The Woodlands", "Secondary School"], href: "https://thewoodlandsss.peelschools.org/", logo: "/woodlands.png" },
+        { name: "McMaster University: Faculty of Engineering", lines: ["McMaster University:", "Faculty of Engineering"], href: "https://www.eng.mcmaster.ca/", logo: "/mcmaster.png" },
         { name: "ElevenLabs", href: "https://elevenlabs.io/", logo: "/elevenlabs.png", inverted: true },
         { name: "Interview Cake", href: "https://www.interviewcake.com/", logo: "/interviewcake.svg", inverted: true },
       ],
@@ -39,6 +39,7 @@ const Sponsors = () => {
         { name: "Windscribe", href: "https://windscribe.com/", logo: "/windscribe.png" },
         { name: "Let's Roam", href: "https://www.letsroam.com/team-building", logo: "/letsroam.png", inverted: true },
         { name: "Blueprint.io", href: "https://blueprint.io/" },
+        { name: "Art of Problem Solving", href: "https://artofproblemsolving.com/online", logo: "/aops.png", inverted: true },
       ],
     },
     {
@@ -46,8 +47,7 @@ const Sponsors = () => {
       sponsors: [
         { name: "Anakin", href: "https://anakin.io/", logo: "/anakin.png", inverted: true },
         { name: "Kariaa", href: "https://www.kariaa.com/", logo: "/kariaa.svg", inverted: true },
-        { name: "probe0", href: "https://probe0.com/" },
-        { name: "Art of Problem Solving", href: "https://artofproblemsolving.com/online", logo: "/aops.png", inverted: true },
+        { name: "probe0", href: "https://probe0.com/", logo: "/probe0-logo.svg" },
         { name: "PCBWay", href: "https://www.pcbway.com/", logo: "/pcbway.png", inverted: true },
       ],
     },
@@ -203,7 +203,9 @@ const Sponsors = () => {
                             <span className="text-2xl font-bold text-center text-primary">{sponsor.name}</span>
                           )}
                         </div>
-                        <p className="text-lg font-semibold text-center">{sponsor.name}</p>
+                        <p className="text-lg font-semibold text-center">
+                          {sponsor.lines ? sponsor.lines.map((line) => <span key={line} className="block">{line}</span>) : sponsor.name}
+                        </p>
                       </a>
                     </TiltCard>
                   ))}
