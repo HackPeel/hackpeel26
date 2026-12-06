@@ -15,7 +15,7 @@ const Schedule = () => {
   type ScheduleItem = { time: string; title: string; location: string; type?: "deadline" };
 
   const scheduleDay1: ScheduleItem[] = [
-    { time: "7:30 AM", title: "Registration & Check-in", location: "Front Foyer" },
+    { time: "8:00 AM", title: "Registration & Check-in", location: "Front Foyer" },
     { time: "8:30 AM", title: "Opening Ceremony", location: "Cafeteria" },
     { time: "8:45 AM", title: "Blueprint.io Tabling", location: "Front Foyer" },
     { time: "9:30 AM", title: "Hacking Begins", location: "All Areas" },
@@ -25,8 +25,8 @@ const Schedule = () => {
   ];
 
   const scheduleDay2: ScheduleItem[] = [
-    { time: "7:30 AM", title: "Check-in", location: "Front Foyer" },
-    { time: "8:00 AM", title: "Hacking Resumes", location: "All Areas" },
+    { time: "8:00 AM", title: "Check-in", location: "Front Foyer" },
+    { time: "9:00 AM", title: "Hacking Resumes", location: "All Areas" },
     { time: "9:30 AM", title: "FRC Workshop", location: "Room 103" },
     { time: "12:00 PM", title: "Lunch", location: "Cafeteria" },
     { time: "1:00 PM", title: "Submission Deadline", location: "Online", type: "deadline" },
