@@ -79,7 +79,7 @@ export default function App() {
         </Stop>
 
         <Stop id="history" name="History">
-          <h2 id="history-title">120 students came to our last event</h2>
+          <h2 id="history-title"><span className="big">120</span> students came to our last event</h2>
           <ol className="timeline">
             {history.map((h) => (
               <li key={h.when}>
@@ -88,10 +88,6 @@ export default function App() {
               </li>
             ))}
           </ol>
-          <h3>Sponsors who got us there</h3>
-          <ul className="sponsors">
-            {lastEventSponsors.map((name) => <li key={name}>{name}</li>)}
-          </ul>
         </Stop>
 
         <Stop id="faq" name="FAQ">
@@ -106,6 +102,16 @@ export default function App() {
           </div>
         </Stop>
 
+        <Stop id="sponsors" name="Sponsors">
+          <h2 id="sponsors-title">Thank you to the sponsors of our last event</h2>
+          <ul className="sponsors">
+            {lastEventSponsors.map((name) => <li key={name}>{name}</li>)}
+          </ul>
+          <h3>Sponsor May 2</h3>
+          <p>Sponsors help keep hack::peel free for every student. Write to us and we’ll send the details.</p>
+          <a className="button" href={`${links.email}?subject=Sponsoring%20hack%3A%3Apeel`}>Email us about sponsoring</a>
+        </Stop>
+
         <section className="stop" id="join" aria-labelledby="join-title">
           <div className="panel navy">
             <p className="sign">Join</p>
@@ -114,7 +120,7 @@ export default function App() {
             <a className="button" href={links.discord}>Join the Discord</a>
             <h3>Want to help run it?</h3>
             <p>
-              We’re looking for sponsors, mentors and volunteers. Write to{' '}
+              We’re looking for mentors and volunteers. Write to{' '}
               <a href={links.email}>hello@hackpeel.ca</a>.
             </p>
             <footer>

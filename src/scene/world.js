@@ -1,10 +1,21 @@
 import * as THREE from 'three'
-import { stations, stops } from '../line.js'
-import { assemble, blocks, box, buildingMaterial, cyl, glass, grain, instances, matte, painted, profile, random, ripples, soft, textPlane, treeCrown } from './kit.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { lastEventSponsors } from '../content.js'
+import { crossStreets, stations, stops } from '../line.js'
+import { assemble, blocks, box, buildingMaterial, cyl, glass, grain, instances, matte, painted, profile, random, soft, textPlane, treeCrown } from './kit.js'
 import { LENGTH, SPACING, at, elevation, heading, ribbon } from './path.js'
+import { toonWater } from './water.js'
 
 const D = (station, offset = 0) => station * SPACING + offset
 const V = (d, u, y) => at(d, u, y, new THREE.Vector3())
+
+// Cross streets sit halfway between stations, except where a landmark is in the way.
+const HALF = 4.5
+const nudged = { 5: 27.7, 9: 12, 18: 26 }
+const crossings = stations.map((_, i) => D(i, nudged[i] ?? 23))
+const onCrossing = (d, r = 0) => crossings.some((c) => Math.abs(c - d) < HALF + 2 + r)
+const SIDE_STREETS = [64, 116, 168]
+const SHORE = 18
 
 export function buildWorld({ lite }) {
   const root = new THREE.Group()
@@ -14,6 +25,7 @@ export function buildWorld({ lite }) {
   const range = (a, b) => a + rand() * (b - a)
   const paint = painted()
   const pane = glass()
+  const parkedCars = []
 
   const add = (object, { cast = true, receive = true } = {}) => {
     object.castShadow = cast
@@ -40,15 +52,17 @@ export function buildWorld({ lite }) {
   // Ground, lake and road
   const ground = add(new THREE.Mesh(box(1000, 3, 1300), matte('#6fae5c', { roughness: 1, map: grain('30 70 20', [70, 90]) })), { cast: false })
   ground.position.set(0, -1.56, -650 + 18)
-  const swell = ripples()
-  swell.repeat.set(60, 40)
-  const water = add(new THREE.Mesh(
-    new THREE.PlaneGeometry(1400, 900),
-    new THREE.MeshStandardMaterial({ color: '#0f6ea6', roughness: 0.14, metalness: 0.25, normalMap: swell, normalScale: new THREE.Vector2(0.55, 0.55) }),
-  ), { cast: false })
-  moving.push((t) => swell.offset.set(t * 0.012, t * 0.007))
+  const lake = toonWater(SHORE)
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 900), lake)
+  moving.push((t) => { lake.uniforms.time.value = t })
   water.rotation.x = -Math.PI / 2
   water.position.set(0, -1.1, 460)
+  root.add(water)
+  const shoreline = add(new THREE.Mesh(assemble([
+    [box(1000, 1.5, 1.4), '#dfe5ea', [0, -0.6, SHORE]],
+    [box(1000, 0.04, 3.4), '#e4dccd', [0, -0.03, SHORE - 5]],
+  ]), paint), { cast: false })
+  shoreline.frustumCulled = false
 
   const flat = (y) => () => y
   const strip = (u0, u1, y, color, from = -12, to = LENGTH + 40) =>
@@ -57,21 +71,21 @@ export function buildWorld({ lite }) {
   strip(-10.4, -2.6, 0.04, '#414b59')
   strip(2.6, 10.4, 0.04, '#414b59')
   strip(-2.4, 2.4, 0.06, '#aab7c4')
-  for (const u of [-10.7, -2.6, 2.3, 10.4]) strip(u, u + 0.3, 0.1, '#f2f6fa')
+  // Curbs break at every cross street.
+  const curbs = []
+  const edges = [-12, ...crossings.flatMap((c) => [c - HALF, c + HALF]), LENGTH + 40]
+  for (let i = 0; i < edges.length; i += 2) {
+    for (const u of [-10.7, -2.6, 2.3, 10.4]) curbs.push(ribbon(edges[i], edges[i + 1], u, u + 0.3, flat(0.1)))
+  }
+  add(new THREE.Mesh(mergeGeometries(curbs), matte('#f2f6fa')), { cast: false })
 
   const dashes = []
   for (let d = 0; d < LENGTH + 30; d += 5) {
-    for (const u of [-6.5, 6.5]) dashes.push({ p: V(d, u, 0.07), r: heading(d) })
+    if (!onCrossing(d, 4)) for (const u of [-6.5, 6.5]) dashes.push({ p: V(d, u, 0.07), r: heading(d) })
   }
   scatter(box(0.14, 0.02, 2), matte('#f4efe2'), dashes, { cast: false })
 
-  const zebra = []
-  for (let i = 0; i < stations.length; i++) {
-    for (const side of [-1, 1]) {
-      for (let u = 3.3; u < 10; u += 1.15) zebra.push({ p: V(D(i, 16.5), side * u, 0.075), r: heading(D(i, 16.5)) })
-    }
-  }
-  scatter(box(0.6, 0.02, 3), matte('#ffffff'), zebra, { cast: false })
+  intersections()
 
   // Track, guideway, piers and overhead wire
   const track = (u0, u1, y, color) =>
@@ -123,6 +137,7 @@ export function buildWorld({ lite }) {
   // Street lamps
   const lamps = []
   for (let d = 6; d < LENGTH; d += lite ? 23 : 15) {
+    if (onCrossing(d, 1)) continue
     // No east-side lamps near the featured stops, where they would stand in front of the camera.
     const open = stops.some((s) => Math.abs(D(s.at) - d) < 44)
     for (const u of open ? [-12] : [-12, 12]) lamps.push({ p: V(d, u, 0), r: heading(d) + (u > 0 ? Math.PI : 0) })
@@ -135,22 +150,37 @@ export function buildWorld({ lite }) {
 
   // Keep-out zones for hand-built scenes: [from, to, uMin, uMax]
   const reserved = [
-    [-40, 24, -80, 60],
+    [-40, 24, -32, 60],
+    [-60, 1, -300, 300],
     [D(5, -13), D(5, 30), -34, 34],
     [D(5, 14), D(5, 26), -200, 200],
     [D(9, -10), D(9, 80), -58, -14],
     [D(7.3), D(8.35), -48, -14],
-    [D(14, -20), D(14, 60), -70, -14],
+    [D(14, -20), D(14, 60), -48, -14],
+    [D(16, -22), D(16, 17), -48, -14],
     [D(18, -26), D(18, 34), -46, -14],
   ]
-  const blocked = (d, u, r) =>
-    reserved.some(([a, b, c, e]) => d + r > a && d - r < b && u + r > c && u - r < e)
+  const taken = []
+  const blocked = (d, u, ru, rd = ru) =>
+    onCrossing(d, rd)
+    || SIDE_STREETS.some((k) => Math.abs(Math.abs(u) - k) < 4 + ru && !(k === 64 && midtown(d)))
+    || reserved.some(([a, b, c, e]) => d + rd > a && d - rd < b && u + ru > c && u - ru < e)
+    || taken.some((t) => Math.abs(t.d - d) < t.rd + rd && Math.abs(t.u - u) < t.ru + ru)
+  const claim = (d, u, ru, rd = ru) => taken.push({ d, u, ru, rd })
+  // The towers of City Centre cover the first side street.
+  function midtown(d) { return d > D(6.4) && d < D(11) }
 
   // City fabric. Each zone says how tall and how colourful its buildings are.
   const buildings = []
   const plant = []
   const masts = []
   const roofs = []
+  const ledges = []
+  const rails = []
+  const cornices = []
+  const awnings = []
+  const storeSigns = new Map()
+  const brick = ['#a4553f', '#8e4a3a', '#b76a4b', '#c58a62', '#7b4338', '#d0a27a', '#9c6b52']
   const cream = ['#ffffff', '#e8eef4', '#d3dfea', '#bcd0e2', '#f4f1ea', '#a9c4db']
   const tower = ['#ffffff', '#eef3f8', '#d6e2ee', '#b9cfe4', '#7fa8cc', '#c9d6e2', '#f4f1ea']
   const shed = ['#ffffff', '#e3edf6', '#c6d8e8', '#eef3f8']
@@ -161,19 +191,28 @@ export function buildWorld({ lite }) {
           : s < 13 ? { h: [5, 20], w: [7, 11], gap: 13, c: tower, rows: 3 }
             : s < 15.6 ? { h: [3.5, 5.5], w: [14, 20], gap: 24, c: shed, rows: 2 }
               : { h: [4, 15], w: [6, 10], gap: 12, c: cream, rows: 3 }
+  cooksvilleBlocks()
   for (const side of [-1, 1]) {
     for (let row = 0; row < 5; row++) {
-      let d = 26
+      let d = 4
       while (d < LENGTH + 70) {
         const z = zone(d / SPACING)
-        const step = z.gap * range(0.85, 1.3)
-        d += step
-        if (row >= z.rows || (lite && row > 2) || rand() < 0.08) continue
-        const w = range(...z.w)
-        const l = range(...z.w)
+        const s = d / SPACING
+        const flats = rand() < (s < 4.4 ? 0.14 : s < 6.6 ? 0.75 : s < 10.4 ? 0.12 : s < 13 || s > 15.6 ? 0.5 : 0)
+        const w = flats ? range(7, 9) : range(...z.w)
+        const l = flats ? range(8, 14) : range(...z.w)
         // The camera rides on the east side, so that corridor stays clear.
         const u = side * ((side > 0 ? 38 : 19) + row * (z.gap + 2) + range(0, 4))
-        if (blocked(d, u, w * 0.7)) continue
+        if (row >= z.rows || (lite && row > 2) || blocked(d, u, w / 2 + 1, l / 2 + 0.6)) {
+          d += 3
+          continue
+        }
+        claim(d, u, w / 2 + 1, l / 2 + 0.6)
+        if (flats) {
+          apartment(d, u, w, l, s < 4.4 ? 4 : Math.round(range(4, s < 10.4 ? 15 : 11)))
+          d += l + range(1.5, 5)
+          continue
+        }
         const centre = 1 - Math.min(Math.abs(d / SPACING - 9) / 3, 1) * 0.45
         const h = range(...z.h) * (z.c === tower ? centre : 1)
         const c = pick(z.c)
@@ -181,9 +220,97 @@ export function buildWorld({ lite }) {
         buildings.push({ p: V(d, u, 0), s: [w, h, l], r, c })
         if (z.roof) roofs.push({ p: V(d, u, h), s: [w * 0.8, 1.7, l * 0.8], r, c: pick(['#24405f', '#3a5877', '#4d6780']) })
         else dress(d, u, w, l, h, r, c)
+        d += Math.max(z.gap * range(0.85, 1.2), l + 1.5)
       }
     }
   }
+  // Place a part relative to a building: x points at the road, z runs along it.
+  function part(d, u, r, x, y, z) {
+    return new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), r).add(V(d, u, 0))
+  }
+
+  // Apartment blocks in five shapes, mostly brick. One storey is 1.15 high.
+  function apartment(d, u, w, l, storeys, wall = rand() < 0.78 ? pick(brick) : pick(cream)) {
+    const r = heading(d) + (u > 0 ? Math.PI : 0)
+    const tall = storeys > 7
+    const shape = pick(tall ? ['slab', 'slab', 'stepped', 'split'] : ['walkup', 'walkup', 'court', 'split'])
+    const block = (x, z, bw, bl, floors, c = wall, base = 0) => {
+      const h = floors * 1.15 + 0.5
+      buildings.push({ p: part(d, u, r, x, base, z), s: [bw, h, bl], r, c })
+      cornices.push({ p: part(d, u, r, x, base + h, z), s: [bw + 0.4, 0.3, bl + 0.4], r, c: c === wall ? '#efe9df' : '#ffffff' })
+      return base + h
+    }
+    const balconies = (x, z, floors, width) => {
+      for (let i = 2; i < floors; i++) {
+        ledges.push({ p: part(d, u, r, x, i * 1.15, z), s: [1.1, 0.12, width], r })
+        rails.push({ p: part(d, u, r, x + 0.5, i * 1.15 + 0.12, z), s: [0.06, 0.48, width], r })
+      }
+    }
+    let top
+    if (shape === 'slab') {
+      top = block(0, 0, w, l, storeys)
+      for (const z of l > 10 ? [-l * 0.27, l * 0.27] : [0]) balconies(w / 2 + 0.5, z, storeys, l * 0.32)
+    } else if (shape === 'stepped') {
+      const low = Math.round(storeys * 0.55)
+      block(0, 0, w, l, low)
+      top = block(-w * 0.1, -l * 0.08, w * 0.76, l * 0.72, storeys - low, pick(['#ffffff', '#d6e2ee', wall]), low * 1.15 + 0.5)
+      balconies(w / 2 + 0.5, 0, low, l * 0.4)
+    } else if (shape === 'split') {
+      // Two halves in different materials
+      top = block(0, -l * 0.25, w, l * 0.5, storeys)
+      block(-w * 0.06, l * 0.25, w * 0.88, l * 0.5, Math.max(storeys - 2, 2), pick(brick))
+      balconies(w / 2 + 0.5, -l * 0.25, storeys, l * 0.28)
+    } else if (shape === 'court') {
+      // Two wings around a front court
+      top = block(-w * 0.25, 0, w * 0.5, l, storeys)
+      for (const z of [-1, 1]) block(w * 0.25, z * l * 0.35, w * 0.5, l * 0.3, storeys)
+    } else {
+      top = block(0, 0, w, l, storeys)
+      awnings.push({ p: part(d, u, r, w / 2 + 0.5, 2, 0), s: [1, 1, 0.5], r, c: pick(['#0b1f3a', '#1668b8', '#2f5f86']) })
+    }
+    plant.push({ p: part(d, u, r, -w * 0.15, top, shape === 'split' ? -l * 0.25 : 0), s: [w * 0.3, 1.2, l * 0.2], r })
+  }
+
+  // A store with flats above it, a sign band and an awning
+  function store(d, u, name, storeys, wall, l = 5.4) {
+    const r = heading(d) + (u > 0 ? Math.PI : 0)
+    const w = 7
+    const h = 2.3 + storeys * 1.15
+    buildings.push({ p: V(d, u, 0), s: [w, h, l], r, c: wall })
+    cornices.push({ p: V(d, u, h), s: [w + 0.4, 0.35, l + 0.1], r, c: pick(['#ffffff', '#efe9df', '#0b1f3a']) })
+    awnings.push({ p: part(d, u, r, w / 2 + 0.55, 1.75, 0), s: [1, 1, l / 5.4], r, c: pick(['#00c4ea', '#0b1f3a', '#1668b8', '#ffffff', '#a4553f']) })
+    if (!storeSigns.has(name)) storeSigns.set(name, [])
+    storeSigns.get(name).push({ p: part(d, u, r, w / 2 + 0.08, 2.62, 0), r: r + Math.PI / 2 })
+    claim(d, u, w / 2 + 0.4, l / 2)
+  }
+
+  // Cooksville: a main street of stores with apartment blocks packed in behind
+  function cooksvilleBlocks() {
+    const names = ['Bakery', 'Books', 'Pharmacy', 'Pizza', 'Barber', 'Café', 'Grocer', 'Flowers', 'Records', 'Noodles', 'Shoes', 'Hardware', 'Roti', 'Tailor', 'Bubble Tea', 'Laundry']
+    let n = 0
+    const street = (from, to, u) => {
+      for (let d = D(5, from); d <= D(5, to); d += 5.5) {
+        store(d, u, names[n % names.length], pick([1, 2, 2, 3]), n % 4 === 3 ? pick(cream) : pick(brick))
+        n++
+      }
+    }
+    street(-13, 10, -18.6)
+    street(-60, -33, -18.6)
+    street(38, 60, -18.6)
+    street(-60, -33, 38)
+    street(-13, 10, 38)
+    street(38, 60, 38)
+    const flats = (d, u, w, l, storeys, wall) => {
+      claim(D(5, d), u, w / 2 + 1, l / 2 + 0.4)
+      apartment(D(5, d), u, w, l, storeys, wall)
+    }
+    for (const u of [-31, -43.5, -55, 50]) {
+      for (const [d, l] of [[-55, 11], [-39, 13], [-9, 12], [6, 13], [41, 11], [55, 13]]) {
+        flats(d + range(-0.6, 0.6), u, range(7.5, 9), l, Math.round(range(5, 9) + (Math.abs(u) - 25) * 0.16), rand() < 0.82 ? pick(brick) : undefined)
+      }
+    }
+  }
+
   // Setbacks, podiums and rooftop plant
   function dress(d, u, w, l, h, r, c) {
     if (h > 22) {
@@ -195,27 +322,26 @@ export function buildWorld({ lite }) {
   }
   // City Centre: a tight cluster behind Square One.
   for (const [o, u, w, h, c] of [
-    [22, -66, 9, 62, '#d6e2ee'], [50, -76, 9, 70, '#ffffff'], [8, -72, 10, 46, '#b9cfe4'],
-    [66, -64, 10, 48, '#eef3f8'], [82, -30, 10, 52, '#7fa8cc'], [84, -48, 9, 64, '#ffffff'], [30, -84, 11, 58, '#7fa8cc'],
-    [104, -24, 9, 44, '#d6e2ee'], [98, -62, 11, 74, '#b9cfe4'], [-6, -86, 10, 52, '#ffffff'], [66, -88, 11, 66, '#c9d6e2'],
+    [22, -66, 9, 62, '#d6e2ee'], [50, -76, 9, 70, '#ffffff'], [0, -72, 10, 46, '#b9cfe4'],
+    [59.5, -68, 8, 48, '#eef3f8'], [82, -30, 10, 52, '#7fa8cc'], [84, -48, 9, 64, '#ffffff'], [30, -84, 11, 58, '#7fa8cc'],
+    [104, -24, 9, 44, '#d6e2ee'], [98, -62, 11, 74, '#b9cfe4'], [-6, -86, 10, 52, '#ffffff'], [57, -92, 11, 66, '#c9d6e2'],
     [118, -42, 11, 60, '#eef3f8'], [112, -80, 12, 68, '#d6e2ee'],
   ]) {
     const r = heading(D(9, o))
     buildings.push({ p: V(D(9, o), u, 0), s: [w, h, w], r, c })
+    claim(D(9, o), u, w / 2 + 2)
     dress(D(9, o), u, w, w, h, r, c)
   }
 
   const unit = box(1, 1, 1).translate(0, 0.5, 0)
-  scatter(unit, buildingMaterial(), buildings)
   scatter(new THREE.ConeGeometry(0.8, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), matte('#ffffff'), roofs)
 
-  scatter(unit, matte('#aebccb'), plant)
   scatter(assemble([[cyl(0.06, 0.16, 9, 6), '#dfe7ef', [0, 4.5, 0]]]), paint, masts)
 
   // Trees
   const trees = []
   const leaf = ['#5fa84f', '#4b9650', '#7dba58', '#6aa65a']
-  const tree = (d, u, s = range(0.8, 1.4)) => trees.push({ p: V(d, u, 0), s: [s, s, s], r: rand() * 6, c: pick(leaf) })
+  const tree = (d, u, s = range(0.8, 1.4)) => !onCrossing(d, 1) && trees.push({ p: V(d, u, 0), s: [s, s, s], r: rand() * 6, c: pick(leaf) })
   for (let d = 24; d < LENGTH + 30; d += lite ? 15 : 7.5) {
     tree(d, -13.2, range(0.7, 1))
     if (rand() < 0.6) tree(d, range(26, 34))
@@ -226,12 +352,251 @@ export function buildWorld({ lite }) {
   scatter(treeCrown(8), foliage, trees.filter((_, i) => !(i % 2)))
   scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745'), trees)
 
+  neighbourhoods()
+  scatter(unit, matte('#aebccb'), plant)
+  scatter(unit, matte('#ffffff'), cornices)
+  scatter(unit, matte('#eef2f6'), ledges)
+  scatter(unit, matte('#9fc6dd', { roughness: 0.15 }), rails, { cast: false })
+  scatter(assemble([-2.25, -1.35, -0.45, 0.45, 1.35, 2.25].map((z, i) => [
+    box(1.3, 0.1, 0.9), i % 2 ? '#ffffff' : '#c9d6e2', [0, 0, z], [0, 0, -0.35],
+  ])), paint, awnings)
+  storeSigns.forEach((spots, name) => {
+    const plate = textPlane(name, { w: 4.4, h: 0.72, bg: '#0b1f3a', size: 0.62, radius: 0.15, res: 512, font: '#px "Dela Gothic One"' })
+    scatter(plate.geometry, plate.material, spots, { cast: false, receive: false })
+  })
   portCredit()
   cooksville()
   cityCentre()
   courtneypark()
+  sponsorPlaza()
   bramptonGateway()
   traffic()
+
+  function intersections() {
+    const r = (d) => heading(d)
+    const spots = crossings.map((d) => ({ p: V(d, 0, 0), r: r(d) }))
+    // Sidewalk, asphalt and side streets
+    scatter(box(400, 0.03, HALF * 2 + 4).translate(0, 0, 0), matte('#dddcd6'), spots, { cast: false })
+    scatter(box(400, 0.03, HALF * 2).translate(0, 0.058, 0), matte('#414b59'), spots, { cast: false })
+    for (const k of SIDE_STREETS) {
+      for (const side of [-1, 1]) {
+        for (const [a, b] of k === 64 ? [[2, D(6.4)], [D(11), LENGTH + 60]] : [[2, LENGTH + 60]]) {
+          strip(side * k - 3, side * k + 3, 0.05, '#4a5462', a, b)
+        }
+      }
+    }
+
+    const bars = []
+    const lines = []
+    const stopBars = []
+    crossings.forEach((d) => {
+      for (const side of [-1, 1]) {
+        for (let u = 3.3; u < 10; u += 1.15) for (const e of [-1, 1]) bars.push({ p: V(d + e * (HALF + 2), side * u, 0.075), r: r(d) })
+        for (let o = -3.6; o < 4; o += 1.15) bars.push({ p: V(d + o, side * 12.4, 0.085), r: r(d) + Math.PI / 2 })
+        for (let u = 17; u < 190; u += 5) lines.push({ p: V(d, side * u, 0.085), r: r(d) + Math.PI / 2 })
+        stopBars.push({ p: V(d - side * (HALF + 4.4), side * 6.5, 0.075), r: r(d) })
+      }
+    })
+    const white = matte('#ffffff')
+    scatter(box(0.6, 0.02, 3), white, bars, { cast: false })
+    scatter(box(0.14, 0.02, 2), white, lines, { cast: false })
+    scatter(box(7.2, 0.02, 0.45), white, stopBars, { cast: false })
+
+    // Signals. Hurontario has the green, so cross traffic waits.
+    const masts = []
+    const corners = []
+    crossings.forEach((d, i) => {
+      masts.push({ p: V(d + HALF + 3.4, -11.6, 0), r: r(d) })
+      // The camera looks across the east corner next to each stop, so that one stays clear.
+      const inShot = stops.some((s) => Math.abs(D(s.at) - d) < 32 && (d < D(s.at) || s.at === 0))
+      if (!inShot) masts.push({ p: V(d - HALF - 3.4, 11.6, 0), r: r(d) + Math.PI })
+      corners.push({ i, p: V(d - HALF - 1.4, -13, 0), r: r(d) })
+      if (!inShot) corners.push({ i, p: V(d + HALF + 1.4, 13, 0), r: r(d) })
+    })
+    const dark = '#0b1f3a'
+    const head = (x, y, z, turn) => [
+      [soft(0.62, 1.7, 0.42, 0.1), dark, [x, y, z]],
+      ...[0.5, 0, -0.5].map((o, k) => [
+        cyl(0.18, 0.18, 0.06, 14), turn ? ['#ff4d4d', '#33445e', '#33445e'][k] : ['#33445e', '#33445e', '#38e08a'][k],
+        turn ? [x + 0.33, y + o, z] : [x, y + o, z + 0.23], turn ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0],
+      ]),
+    ]
+    scatter(assemble([
+      [cyl(0.13, 0.19, 6.4, 10), '#5b6b80', [0, 3.2, 0]],
+      [box(8, 0.16, 0.16), '#5b6b80', [3.9, 6.1, 0]],
+      ...head(3.4, 5.6, 0.1),
+      ...head(7.2, 5.6, 0.1),
+      ...head(0.1, 3.7, 0, true),
+      [soft(0.4, 0.9, 0.5, 0.08), dark, [0, 1.3, 0.1]],
+    ]), paint, masts)
+
+    // Street name blades: on the signal arm and on corner posts
+    const blade = { h: 0.86, bg: '#1668b8', edge: '#ffffff', size: 0.56, radius: 0.18, res: 512 }
+    const faces = (p, turn) => [0, Math.PI].map((flip) => {
+      const o = new THREE.Vector3(0, 0, 0.09).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn + flip)
+      return { p: p.clone().add(o), r: turn + flip }
+    })
+    const main = []
+    crossings.forEach((d, i) => {
+      const spots = []
+      for (const m of masts) {
+        if (Math.abs(-m.p.z - d) > 14) continue
+        const p = new THREE.Vector3(5.3, 5.3, 0.12).applyAxisAngle(new THREE.Vector3(0, 1, 0), m.r).add(m.p)
+        spots.push(...faces(p, m.r))
+      }
+      for (const c of corners.filter((c) => c.i === i)) {
+        spots.push(...faces(c.p.clone().setY(3.5), c.r))
+        main.push(...faces(c.p.clone().setY(4.4), c.r + Math.PI / 2))
+      }
+      const plate = textPlane(crossStreets[i], { ...blade, w: 3.3 })
+      add(instances(plate.geometry, plate.material, spots), { cast: false, receive: false })
+    })
+    const plate = textPlane('Hurontario St', { ...blade, w: 3.3 })
+    scatter(plate.geometry, plate.material, main, { cast: false, receive: false })
+    scatter(cyl(0.07, 0.07, 4.9, 8).translate(0, 2.45, 0), matte('#8a98a8'), corners)
+
+    // Speed limit signs between crossings
+    const limit = textPlane('MAXIMUM\n60', { w: 1.1, h: 1.35, bg: '#ffffff', fg: dark, edge: dark, size: 0.4, radius: 0.08, res: 256 })
+    const limits = stations.flatMap((_, i) => (i % 2 ? [] : [V(D(i, -9), -11.8, 0)])).map((p) => ({ p, r: 0 }))
+    scatter(cyl(0.05, 0.05, 2.6, 6).translate(0, 1.3, 0), matte('#8a98a8'), limits)
+    scatter(limit.geometry, limit.material, limits.map(({ p }) => ({ p: p.clone().add(new THREE.Vector3(0, 2.6, 0.07)), r: 0 })), { cast: false })
+  }
+
+  // Everything behind the first rows: houses, low towers, parks, ponds and a treeline.
+  function neighbourhoods() {
+    const pitches = []
+    const ponds = []
+    const lots = []
+    const homes = []
+    const caps = []
+    const blocksOut = []
+    const pools = []
+    const green = []
+    stations.forEach((_, i) => {
+      for (const u of [-142, -90, 90, 142]) {
+        const d = D(i, i === 5 ? -4 : 0)
+        const roll = rand()
+        if (roll > 0.62 || blocked(d, u, 13, 12)) continue
+        claim(d, u, 13, 12)
+        const spot = { p: V(d, u, 0), r: heading(d) }
+        if (roll < 0.26) pitches.push(spot)
+        else if (roll < 0.42) ponds.push(spot)
+        else lots.push(spot)
+        for (let k = 0; k < 9; k++) green.push([d + pick([-1, 1]) * range(12.5, 15), u + range(-14, 14)])
+      }
+    })
+    for (const side of [-1, 1]) {
+      for (const u0 of [36, 49, 73, 86, 99, 109, 125, 138, 151, 161, 178, 191]) {
+        if (lite && (side > 0 || u0 > 140)) continue
+        let d = 4
+        while (d < LENGTH + 90) {
+          const s = d / SPACING
+          const u = side * (u0 + range(-1.2, 1.2))
+          const urban = s > 6 && s < 12.5 && u0 < 160
+          let w = urban ? range(6, 10) : range(4.6, 6.4)
+          const flats = rand() < (urban ? 0.45 : s < 6 ? 0.2 : 0.11)
+          const l = flats ? range(9, 14) : urban ? range(6, 10) : range(4.6, 6.4)
+          if (flats) w = Math.max(w, 7)
+          if (blocked(d, u, w / 2 + 0.8, l / 2 + 0.6)) {
+            d += 3
+            continue
+          }
+          claim(d, u, w / 2 + 0.8, l / 2 + 0.6)
+          const r = heading(d)
+          if (rand() < 0.14) {
+            for (let k = 0; k < 3; k++) green.push([d + range(-3, 3), u + range(-3, 3)])
+          } else if (flats) {
+            apartment(d, u, w, l, Math.round(range(3, urban ? 16 : 10)))
+          } else if (urban) {
+            blocksOut.push({ p: V(d, u, 0), s: [w, range(6, 30) * (1.25 - u0 / 260), l], r, c: pick(tower) })
+          } else {
+            const h = range(2.6, 4.2)
+            homes.push({ p: V(d, u, 0), s: [w, h, l], r, c: pick(cream) })
+            caps.push({ p: V(d, u, h), s: [w * 0.8, 1.9, l * 0.8], r, c: pick(['#24405f', '#3a5877', '#4d6780', '#5f7f9f']) })
+            if (rand() < 0.22) pools.push({ p: V(d, u + side * (w / 2 + 2.2), 0), s: [2, 1, 3], r })
+            if (rand() < 0.5) green.push([d + l / 2 + 1.2, u + range(-2, 2)])
+          }
+          d += l + range(1.6, urban ? 6 : 3.4)
+        }
+      }
+    }
+    const quiet = { cast: false }
+    const facade = buildingMaterial()
+    scatter(unit, facade, homes, quiet)
+    scatter(unit, facade, blocksOut)
+    scatter(unit, facade, buildings)
+    scatter(new THREE.ConeGeometry(0.8, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), matte('#ffffff'), caps, quiet)
+    scatter(box(1.2, 0.06, 1.15), matte('#ffffff'), pools, quiet)
+    scatter(box(1, 0.1, 1), matte('#00c4ea', { roughness: 0.2 }), pools, quiet)
+
+    const chalk = '#ffffff'
+    scatter(assemble([
+      [box(23, 0.06, 21), '#86cc5e', [0, 0, 0]],
+      ...[-9, -3, 3, 9].map((x) => [box(3, 0.07, 21), '#78bf54', [x, 0.01, 0]]),
+      ...[-9.5, 9.5].map((z) => [box(21, 0.02, 0.25), chalk, [0, 0.06, z]]),
+      ...[-10.5, 0, 10.5].map((x) => [box(0.25, 0.02, 19), chalk, [x, 0.06, 0]]),
+      [new THREE.RingGeometry(2.6, 2.85, 32).rotateX(-Math.PI / 2), chalk, [0, 0.075, 0]],
+      ...[-10.5, 10.5].flatMap((x) => [
+        ...[-1.6, 1.6].map((z) => [box(0.14, 1.6, 0.14), chalk, [x, 0.8, z]]),
+        [box(0.14, 0.14, 3.3), chalk, [x, 1.6, 0]],
+      ]),
+    ]), paint, pitches, quiet)
+    scatter(assemble([
+      [cyl(1, 1, 0.08, 36).scale(12, 1, 9.5), '#e4dccd', [0, 0, 0]],
+      [cyl(1, 1, 0.1, 36).scale(11, 1, 8.5), '#ffffff', [0, 0.01, 0]],
+      [cyl(1, 1, 0.12, 36).scale(10.5, 1, 8), '#35d8f8', [0, 0.02, 0]],
+      [cyl(1, 1, 0.13, 36).scale(6, 1, 4.4), '#92edff', [1, 0.025, -0.6]],
+    ]), paint, ponds, quiet)
+    scatter(assemble([
+      [box(24, 0.06, 21), '#4a5462', [0, 0.02, 0]],
+      ...[-7, 0, 7].flatMap((z) => Array.from({ length: 9 }, (_, k) => [box(0.12, 0.02, 4), chalk, [k * 2.6 - 10.4, 0.06, z]])),
+    ]), paint, lots, quiet)
+    lots.forEach(({ p, r }) => {
+      for (const z of [-7, 0, 7]) {
+        for (let k = 0; k < 8; k++) {
+          if (rand() < 0.4) continue
+          parkedCars.push({ p: new THREE.Vector3(k * 2.6 - 9.1, 0.05, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), r).add(p), r })
+        }
+      }
+    })
+
+    // Lakeside park, then bushes and a treeline that closes the horizon
+    for (let i = 0; i < 60; i++) green.push([range(-10, 1), pick([-1, 1]) * range(34, 190)])
+    for (const [d, u] of [[-9, -20], [-4, -27], [3, -19], [9, -25], [-10, -33], [14, -20], [-8, 19], [-3, 27], [-10, 31]]) green.push([d, u])
+    const plants = green.filter(([d]) => !onCrossing(d, 0.5))
+      .map(([d, u]) => ({ p: V(d, u, 0), s: Array(3).fill(range(0.8, 1.5)), r: rand() * 6, c: pick(leaf) }))
+    scatter(treeCrown(5, true), foliage, plants, quiet)
+    scatter(cyl(0.14, 0.2, 1.5, 5).translate(0, 0.75, 0), matte('#7a5745'), plants, quiet)
+    const woods = []
+    for (let d = -8; d < LENGTH + 150; d += lite ? 14 : 8) {
+      for (const side of [-1, 1]) for (const u of [206, 222]) woods.push({ p: V(d, side * (u + range(-5, 5)), -1), s: [range(8, 12), range(5, 9), range(7, 11)], c: pick(leaf) })
+    }
+    for (let x = -200; x <= 200; x += 9) {
+      for (const d of [118, 134]) woods.push({ p: V(LENGTH + d, x, -1), s: [range(8, 12), range(5, 10), range(7, 11)], c: pick(leaf) })
+    }
+    scatter(new THREE.IcosahedronGeometry(1, 2), matte('#ffffff', { roughness: 1 }), woods, quiet)
+  }
+
+  // Ray Lawson: billboards that carry the sponsors' names
+  function sponsorPlaza() {
+    model([[box(26, 0.12, 36), '#dde5ec', [0, 0, 0]], [box(26.4, 0.08, 36.4), '#00d9ff', [0, 0, 0]]], D(16, -3), -30)
+    const size = 5
+    const boards = [[-16, -26, 8.6, 1.25], [-2, -28, 9.6, 1.05], [12, -26, 8.6, 0.85]]
+    boards.forEach(([o, u, y, turn], i) => {
+      const d = D(16, o)
+      const r = heading(d) + turn
+      const names = lastEventSponsors.slice(i * size, i * size + size).map((n) => n.replace('McMaster University Faculty of Engineering', 'McMaster Engineering').replace('The Woodlands Secondary School', 'The Woodlands SS'))
+      const face = label(names.join('\n'), { w: 11, h: 7, bg: i === 1 ? '#00d9ff' : '#0b1f3a', fg: i === 1 ? '#0b1f3a' : '#ffffff', size: 0.115, radius: 0.03, font: '#px "Dela Gothic One"' }, d, u, y, r)
+      const frame = add(new THREE.Mesh(assemble([
+        [soft(11.7, 7.7, 0.5, 0.2), '#ffffff', [0, 0, -0.3]],
+        ...[-3.6, 3.6].map((x) => [box(0.45, y, 0.45), '#46586f', [x, -y / 2 - 1, -0.7]]),
+        [box(10, 0.12, 0.9), '#46586f', [0, -4.05, 0.25]],
+        ...[-3.5, 0, 3.5].map((x) => [soft(0.6, 0.3, 0.4, 0.08), '#ffffff', [x, -3.85, 0.6]]),
+      ]), paint))
+      frame.position.copy(face.position)
+      frame.rotation.y = r
+    })
+  }
 
   function portCredit() {
     const lighthouse = [
@@ -271,10 +636,20 @@ export function buildWorld({ lite }) {
         mesh.rotation.z = Math.sin(t * 0.8 + i) * 0.045
       })
     })
-    const waves = []
-    for (let i = 0; i < 90; i++) waves.push({ p: V(range(-150, -21), range(-90, 90), -1.04), s: [range(1, 4), 1, 1] })
-    const crests = add(instances(box(1, 0.02, 0.12), matte('#e6f7ff'), waves), { cast: false })
-    moving.push((t) => { crests.position.x = Math.sin(t * 0.25) * 1.6 })
+    // Foam rings where things meet the water
+    const rings = [[-26, -12, 4.4, 4.4], ...boats.map(([d, u, , k]) => [d, u, 3 * k, 1.5 * k])]
+      .map(([d, u, a, b]) => {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true }))
+        ring.position.copy(V(d, u, -1.04))
+        root.add(ring)
+        return { ring, a, b, x: ring.position.x }
+      })
+    moving.push((t) => rings.forEach(({ ring, a, b, x }, i) => {
+      const k = (t * 0.3 + i * 0.37) % 1
+      ring.scale.set(a * (0.85 + k * 0.5), 1, b * (0.85 + k * 0.5))
+      ring.material.opacity = Math.min(k * 5, 1) * (1 - k)
+      if (i) ring.position.x = x + Math.sin(t * 0.07 + i - 1) * 5
+    }))
   }
 
   function cooksville() {
@@ -305,18 +680,14 @@ export function buildWorld({ lite }) {
     root.add(go)
     moving.push((t) => { go.position.x = base.x + 92 - ((t * 11 + 105) % 260) })
 
-    const shops = ['#ffffff', '#bcd0e2', '#e8eef4', '#7fa8cc', '#f4f1ea', '#d3dfea']
-    shops.forEach((c, i) => {
-      const d = D(5, -10 + i * 4.6)
-      const h = [4.4, 5.6, 4.2, 6, 4.8, 5.2][i]
-      model([
-        [box(6, h, 4.4), c, [0, h / 2, 0]],
-        [box(6.2, 0.3, 4.5), '#ffffff', [0, h, 0]],
-        [box(0.1, 1.7, 3.4), '#2c4258', [3.02, 1.1, 0]],
-        [box(1.3, 0.12, 4), i % 2 ? '#0b1f3a' : '#00c4ea', [3.5, 2.3, 0], [0, 0, -0.25]],
-        ...[-1.1, 1.1].map((z) => [box(0.1, 1, 0.9), '#2c4258', [3.02, h - 1.2, z]]),
-      ], d, -19)
-    })
+    // Planters and café umbrellas on the sidewalk
+    const spots = [-11, -5, 1, 7].map((o) => ({ p: V(D(5, o), -13.1, 0), r: 0 }))
+    scatter(assemble([
+      [cyl(0.05, 0.05, 2, 6), '#46506a', [0, 1, 0]],
+      [new THREE.ConeGeometry(1.1, 0.5, 8), '#00c4ea', [0, 2.1, 0]],
+      [cyl(0.5, 0.5, 0.06, 12), '#ffffff', [0, 0.75, 0]],
+      ...[-0.8, 0.8].map((z) => [soft(0.4, 0.45, 0.4, 0.06), '#0b1f3a', [0, 0.23, z]]),
+    ]), paint, spots)
   }
 
   function floors(count, radius, height, shape, d, u, color, glassColor, sides = 40) {
@@ -377,11 +748,11 @@ export function buildWorld({ lite }) {
       [box(0.1, 0.18, 0.9), '#0b1f3a', [2.7, 17.6, -0.4]],
       [box(1.2, 0.18, 0.1), '#0b1f3a', [0.4, 17.6, 2.7]],
       [box(0.18, 1.2, 0.1), '#0b1f3a', [0, 18, 2.7]],
-    ], D(9, 73), -19)
+    ], D(9, 78), -19)
   }
 
   function courtneypark() {
-    const sheds = [[-8, -30, 24, '#ffffff', '#1668b8'], [22, -28, 20, '#e3edf6', '#0b1f3a'], [48, -34, 26, '#dcecf7', '#1668b8']]
+    const sheds = [[-8, -30, 24, '#ffffff', '#1668b8'], [42, -29, 22, '#e3edf6', '#0b1f3a']]
     sheds.forEach(([o, u, w, c, band]) => {
       model([
         [box(w, 6, 22), c, [0, 3, 0]],
@@ -396,7 +767,7 @@ export function buildWorld({ lite }) {
       [box(2, 1.9, 1.8), '#1668b8', [0, 1.4, -3.5]],
       [box(1.9, 0.5, 8.4), '#28324a', [0, 0.45, 0]],
     ])
-    const parked = [-14, -6, 18, 27].map((o) => ({ p: V(D(14, o), -15.2 - (o > 10 ? 0.5 : 0), 0), r: Math.PI / 2 + heading(D(14)) }))
+    const parked = [-14, -6, 36, 45].map((o) => ({ p: V(D(14, o), -15.2 - (o > 10 ? 0.5 : 0), 0), r: Math.PI / 2 + heading(D(14)) }))
     add(instances(truck, paint, parked))
 
     const plane = assemble([
@@ -463,6 +834,18 @@ export function buildWorld({ lite }) {
       ...[-0.55, 0.55].map((x) => [box(0.36, 0.12, 0.08), '#ffffff', [x, 0.76, -1.95]]),
       ...[-0.55, 0.55].map((x) => [box(0.36, 0.12, 0.08), '#c8323c', [x, 0.82, 1.94]]),
     ])
+    const paints = ['#ffffff', '#ffffff', '#c9d3dd', '#0b1f3a', '#1668b8', '#00c4ea', '#8596a8']
+    // Cars waiting at the red light on each cross street
+    crossings.forEach((d) => {
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 3; k++) {
+          if (rand() < 0.45) continue
+          const u = side * (16.4 + k * 5)
+          parkedCars.push({ p: V(d + side * -2.2, u, 0.04), r: heading(d) + side * Math.PI / 2 })
+        }
+      }
+    })
+    scatter(car, paint, parkedCars.map((c) => ({ ...c, c: pick(paints) })), { cast: !lite })
     const n = lite ? 26 : 64
     const cars = Array.from({ length: n }, (_, i) => {
       const u = [-8.5, -4.5, 4.5, 8.5][i % 4]
@@ -470,7 +853,7 @@ export function buildWorld({ lite }) {
       const gap = (LENGTH + 36) / Math.ceil(n / 4)
       return { u, d: (Math.floor(i / 4) + rand() * 0.6) * gap, v: [-7, -5.5, 5.5, 7][i % 4] }
     })
-    const items = cars.map(({ d, u }) => ({ p: V(d, u, 0), c: pick(['#ffffff', '#ffffff', '#c9d3dd', '#0b1f3a', '#1668b8', '#00c4ea', '#8596a8']) }))
+    const items = cars.map(({ d, u }) => ({ p: V(d, u, 0), c: pick(paints) }))
     const bodies = add(instances(car, paint, items))
     const lights = add(instances(beams, new THREE.MeshBasicMaterial({ vertexColors: true }), items.map(({ p }) => ({ p }))), { cast: false, receive: false })
     bodies.frustumCulled = lights.frustumCulled = false

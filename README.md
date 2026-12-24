@@ -8,11 +8,11 @@ npm run dev      # local dev server
 npm run build    # production build in dist/
 ```
 
-The page is a ride up the Hazel McCallion Line. Scrolling moves a three.js train through five sections: Event, About, History, FAQ and Join.
+The page is a ride up the Hazel McCallion Line. Scrolling moves a three.js train through six sections: Event, About, History, FAQ, Sponsors and Join.
 
 - `src/content.js`: event details, history, sponsors, links and FAQ
 - `src/App.jsx`: section copy
-- `src/line.js`: the 19 stations and the five that hold a section
+- `src/line.js`: the 19 stations and cross streets and the six that hold a section
 - `src/scene/`: the 3D world, train, sky and camera shots
 - `src/Skyline.jsx`: the 2D version shown while 3D loads or when WebGL is unavailable
 

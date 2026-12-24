@@ -3,10 +3,11 @@ import { useMemo } from 'react'
 // Flat version of the ride. Shows while the 3D scene loads and wherever WebGL is missing.
 const sky = 'linear-gradient(#1f78d6, #62b2f0 45%, #cfe9fb 78%)'
 const scenes = [
-  { near: '#5f8fb8', ground: '#2f8dc4', height: [20, 60] },
+  { near: '#5f8fb8', ground: '#35d8f8', height: [20, 60] },
   { near: '#6f9cc2', ground: '#7dba58', height: [50, 130] },
   { near: '#3f6f9c', ground: '#6fae5c', height: [170, 430] },
   { near: '#7fa8cc', ground: '#74b35f', height: [40, 80] },
+  { near: '#6b97bf', ground: '#74b35f', height: [40, 120] },
   { near: '#5a88b0', ground: '#7dba58', height: [50, 150] },
 ]
 

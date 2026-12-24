@@ -77,6 +77,7 @@ export function profile(shape, width, bevel, steps = 3) {
 
 // Facades are drawn in the shader, so one box draws the whole city.
 // Each building is a glass curtain wall, a balcony slab block or a punched-window block.
+// Warm wall colours (much more red than blue) are drawn as brick.
 export function buildingMaterial() {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8 })
   m.onBeforeCompile = (shader) => {
@@ -97,8 +98,9 @@ export function buildingMaterial() {
         bool alongZ = abs(vN.x) > 0.5;
         float side = alongZ ? vP.z : vP.x;
         float span = alongZ ? vS.z : vS.x;
-        float curtain = step(vSeed, 0.42);
-        float ribbon = step(0.42, vSeed) * step(vSeed, 0.72);
+        float brick = step(diffuseColor.b * 1.9, diffuseColor.r);
+        float curtain = step(vSeed, 0.42) * (1.0 - brick);
+        float ribbon = step(0.42, vSeed) * step(vSeed, 0.72) * (1.0 - brick);
         float bay = span / max(floor(span / mix(1.5, 1.1, curtain)), 1.0);
         vec2 g = vec2((side + span * 0.5) / bay, vP.y / 1.15);
         vec2 f = fract(g); vec2 w = fwidth(g) * 0.75;
@@ -114,6 +116,17 @@ export function buildingMaterial() {
         float roll = hash(floor(g) + vSeed * 91.0 + vN.xz * 7.0);
         vec3 tint = mix(vec3(0.045, 0.15, 0.27), vec3(0.11, 0.30, 0.45), roll * 0.7 + vSeed * 0.3);
         tint = mix(tint, vec3(0.55, 0.64, 0.7), step(0.9, roll) * (1.0 - far));
+        // Brick courses, stone sills and lintels
+        vec2 course = vec2(side / 0.44, vP.y / 0.17);
+        course.x += 0.5 * mod(floor(course.y), 2.0);
+        vec2 cw = fwidth(course);
+        float close = 1.0 - smoothstep(0.25, 0.8, max(cw.x * 0.5, cw.y));
+        float mortar = 1.0 - band(fract(course.x), 0.05, 0.95, cw.x * 0.6) * band(fract(course.y), 0.1, 0.9, cw.y * 0.6);
+        vec3 clay = diffuseColor.rgb * mix(1.0, 0.78 + 0.44 * hash(floor(course)), close);
+        clay = mix(clay, vec3(0.62, 0.56, 0.5), mortar * close * 0.55);
+        float stone = band(f.x, 0.13, 0.87, w.x) * (band(f.y, 0.13, 0.24, w.y) + band(f.y, 0.82, 0.92, w.y)) * (1.0 - far) * (1.0 - shop);
+        clay = mix(clay, vec3(0.78, 0.74, 0.68), clamp(stone, 0.0, 1.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, clay, brick * wall);
         // Shade under each window head reads as depth
         float head = smoothstep(edge.w - 0.22, edge.w, f.y) * (1.0 - far) * (1.0 - shop);
         diffuseColor.rgb = mix(diffuseColor.rgb, tint * (1.0 - head * 0.6), pane);
@@ -125,37 +138,6 @@ export function buildingMaterial() {
         metalnessFactor = mix(metalnessFactor, 0.62, pane);`)
   }
   return m
-}
-
-// Tileable ripples for the lake
-export function ripples(size = 256) {
-  const rand = random(7)
-  const waves = Array.from({ length: 26 }, () => {
-    const k = 2 + Math.floor(rand() * 13)
-    const a = rand() * Math.PI * 2
-    return [Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k), rand() * 6.28, 1 / k]
-  })
-  const data = new Uint8Array(size * size * 4)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      let dx = 0
-      let dy = 0
-      for (const [kx, ky, phase, amp] of waves) {
-        const c = Math.cos(((kx * x + ky * y) / size) * Math.PI * 2 + phase) * amp
-        dx += kx * c
-        dy += ky * c
-      }
-      const n = new THREE.Vector3(-dx * 0.09, -dy * 0.09, 1).normalize()
-      data.set([n.x * 127 + 128, n.y * 127 + 128, n.z * 127 + 128, 255], (y * size + x) * 4)
-    }
-  }
-  const t = new THREE.DataTexture(data, size, size)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.magFilter = THREE.LinearFilter
-  t.minFilter = THREE.LinearMipmapLinearFilter
-  t.generateMipmaps = true
-  t.needsUpdate = true
-  return t
 }
 
 // Soft mottled grey used to break up large flat surfaces
@@ -186,11 +168,11 @@ export function grain(low, repeat, size = 256) {
 }
 
 // A leafy crown: overlapping lumpy blobs, dark underneath and light on top
-export function treeCrown(seed) {
+export function treeCrown(seed, far) {
   const rand = random(seed)
-  const lumps = [[0, 2.5, 0, 1.15], [0.75, 2.2, 0.2, 0.8], [-0.65, 2.3, 0.4, 0.8], [0.1, 2.2, -0.75, 0.82], [0.1, 3.4, 0.05, 0.85], [-0.35, 3, -0.4, 0.7]]
+  const lumps = [[0, 2.5, 0, 1.15], [0.75, 2.2, 0.2, 0.8], [-0.65, 2.3, 0.4, 0.8], [0.1, 2.2, -0.75, 0.82], [0.1, 3.4, 0.05, 0.85], [-0.35, 3, -0.4, 0.7]].slice(0, far ? 2 : 6)
   const g = mergeGeometries(lumps.map(([x, y, z, r]) => {
-    const b = mergeVertices(new THREE.IcosahedronGeometry(r, 2).deleteAttribute('uv').deleteAttribute('normal'))
+    const b = mergeVertices(new THREE.IcosahedronGeometry(r, far ? 1 : 2).deleteAttribute('uv').deleteAttribute('normal'))
     const p = b.attributes.position
     for (let i = 0; i < p.count; i++) {
       const k = 1 + (rand() - 0.5) * 0.2
@@ -209,10 +191,10 @@ export function treeCrown(seed) {
   return g
 }
 
-export function textPlane(text, { w, h, bg, fg = '#ffffff', size = 0.56, radius = 0 }) {
+export function textPlane(text, { w, h, bg, fg = '#ffffff', size = 0.56, radius = 0, res = 1024, font = '700 #px "Space Grotesk Variable"', edge }) {
   const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = Math.round((1024 * h) / w)
+  canvas.width = res
+  canvas.height = Math.round((res * h) / w)
   const x = canvas.getContext('2d')
   if (bg) {
     x.fillStyle = bg
@@ -220,14 +202,26 @@ export function textPlane(text, { w, h, bg, fg = '#ffffff', size = 0.56, radius 
     x.roundRect(0, 0, canvas.width, canvas.height, radius * canvas.height)
     x.fill()
   }
+  if (edge) {
+    x.strokeStyle = edge
+    x.lineWidth = canvas.height * 0.06
+    x.beginPath()
+    x.roundRect(x.lineWidth, x.lineWidth, canvas.width - 2 * x.lineWidth, canvas.height - 2 * x.lineWidth, radius * canvas.height * 0.7)
+    x.stroke()
+  }
   x.fillStyle = fg
   x.textAlign = 'center'
   x.textBaseline = 'middle'
+  const lines = text.split('\n')
   let px = canvas.height * size
-  x.font = `700 ${px}px "Space Grotesk Variable", sans-serif`
-  const over = x.measureText(text).width / (canvas.width * 0.9)
-  if (over > 1) x.font = `700 ${(px /= over)}px "Space Grotesk Variable", sans-serif`
-  x.fillText(text, canvas.width / 2, canvas.height * 0.52)
+  const setFont = () => { x.font = `${font.replace('#', px)}, sans-serif` }
+  setFont()
+  const over = Math.max(...lines.map((l) => x.measureText(l).width)) / (canvas.width * 0.9)
+  if (over > 1) {
+    px /= over
+    setFont()
+  }
+  lines.forEach((l, i) => x.fillText(l, canvas.width / 2, canvas.height * (0.02 + 0.5 + ((i + 0.5) / lines.length - 0.5) * 0.88)))
   const map = new THREE.CanvasTexture(canvas)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = 8

@@ -10,13 +10,14 @@ const SUN = new THREE.Vector3(52, 62, 26)
 // Camera and target offsets from the train at each stop.
 const shots = [
   { cam: [20, 8, -30], look: [-10, 4.5, 12] },
-  { cam: [21, 10, 25], look: [-7, 4, -14] },
+  { cam: [23, 11, 23], look: [-24, 6, -9] },
   { cam: [27, 2, 48], look: [-17, 21, -20] },
   { cam: [23, 9, 28], look: [-13, 10, -22] },
+  { cam: [24, 8, 24], look: [-28, 7.5, 2] },
   { cam: [22, 12, 27], look: [-16, 4, -10] },
 ].map((s) => ({ cam: new THREE.Vector3(...s.cam), look: new THREE.Vector3(...s.look) }))
 
-export function createRide(canvas, logo) {
+export function createRide(canvas) {
   const lite = matchMedia('(max-width: 52rem), (pointer: coarse)').matches
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
@@ -31,7 +32,7 @@ export function createRide(canvas, logo) {
   scene.fog = new THREE.Fog(HORIZON, 110, 460)
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900)
   const world = buildWorld({ lite })
-  const train = buildTrain(logo)
+  const train = buildTrain()
   scene.add(world.root, train.group)
 
   const sun = new THREE.DirectionalLight('#fff3df', 3)
@@ -51,7 +52,7 @@ export function createRide(canvas, logo) {
 
   return {
     render(p) {
-      const i = Math.min(Math.floor(p), 3)
+      const i = Math.min(Math.floor(p), shots.length - 2)
       const f = p - i
       const e = f * f * (3 - 2 * f)
       const d = stationAt(p) * SPACING

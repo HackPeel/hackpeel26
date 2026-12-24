@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Skyline from './Skyline.jsx'
+import { installGlide } from './glide.js'
 import { stops } from './line.js'
 
 const clamp = (n) => Math.min(Math.max(n, 0), 1)
@@ -74,17 +75,19 @@ export default function Ride({ paused, still, onMove, onStop }) {
       drawn = p
     }
 
+    const removeGlide = installGlide(sections, () => options.current.still)
+
     frame = requestAnimationFrame(loop)
     addEventListener('resize', resize)
     addEventListener('pointermove', point, { passive: true })
     canvas.addEventListener('webglcontextlost', lost)
 
-    const logo = new Image()
-    logo.src = '/logo.png'
-    Promise.all([import('./scene/ride.js'), logo.decode(), document.fonts.load('700 40px "Space Grotesk Variable"')])
+    // Signs in the scene are drawn with these fonts, so they must load first.
+    const fonts = ['700 40px "Space Grotesk Variable"', '40px "Dela Gothic One"'].map((f) => document.fonts.load(f))
+    Promise.all([import('./scene/ride.js'), ...fonts])
       .then(([{ createRide }]) => {
         if (dead) return
-        ride = createRide(canvas, logo)
+        ride = createRide(canvas)
         ride.advance(0)
         resize()
         ride.render(p)
@@ -95,6 +98,7 @@ export default function Ride({ paused, still, onMove, onStop }) {
     return () => {
       dead = true
       cancelAnimationFrame(frame)
+      removeGlide()
       removeEventListener('resize', resize)
       removeEventListener('pointermove', point)
       canvas.removeEventListener('webglcontextlost', lost)

@@ -24,8 +24,9 @@ export const perks = [
 ]
 
 export const history = [
-  { when: '2022', what: 'Students at The Woodlands Secondary School run the first hack::peel, with more than 100 participants.' },
-  { when: 'Dec 2026', what: 'FRC Team 4308, Absolute Robotics, brings it back for two days at The Woodlands. 120 students come from all over Peel.' },
+  { when: 'Spring 2022', what: 'Students from The Woodlands Secondary School run the first hack::peel. It’s fully online, with 104 participants.' },
+  { when: 'Dec 2022', what: 'The second hack::peel is in person, at The Woodlands.' },
+  { when: 'Dec 2026', what: 'FRC Team 4308, Absolute Robotics, brings hack::peel back for two days at The Woodlands. 120 students come from all over Peel.' },
   { when: 'May 2027', what: 'The next one is Sunday, May 2.' },
 ]
 

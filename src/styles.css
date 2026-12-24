@@ -16,6 +16,10 @@
   --action-hover: var(--cyan-200);
   --action-text: var(--navy-900);
 
+  /* Display for headlines, LED for anything a train sign would say */
+  --display: 'Dela Gothic One', 'Space Grotesk Variable', sans-serif;
+  --led: 'Doto Variable', ui-monospace, monospace;
+
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --map-height: calc(5rem + env(safe-area-inset-bottom));
   --gutter: clamp(1.25rem, 4vw, 4rem);
@@ -40,7 +44,8 @@ a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: fro
 h1, h2, h3 { text-wrap: balance; }
 h1 { line-height: 0; }
 h1 img { width: 100%; height: auto; }
-h2 { font-size: clamp(1.9rem, 3.2vw, 2.75rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+h2 { font-family: var(--display); font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 400; line-height: 1.15; letter-spacing: -0.01em; }
+h2 .big { display: block; color: var(--navy-900); font-size: clamp(5.5rem, 11vw, 8.5rem); line-height: 0.95; letter-spacing: -0.03em; -webkit-text-stroke: 0.05em var(--navy-900); paint-order: stroke fill; -webkit-text-fill-color: var(--cyan-400); }
 h3 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
 p { text-wrap: pretty; }
 
@@ -65,7 +70,7 @@ main { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--g
 .hero .panel { animation: arrive 600ms var(--ease-out) both; }
 @keyframes arrive { from { opacity: 0; transform: translateY(12px); } }
 
-.date { font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.date { font-family: var(--display); font-size: clamp(1.45rem, 3.1vw, 2.35rem); line-height: 1.15; }
 .lede { font-size: 1.15rem; line-height: 1.45; }
 .panel > .date + .lede { margin-block-start: 0.6rem; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.9rem 1.5rem; }
@@ -82,7 +87,7 @@ main { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--g
 
 /* Stop panels, built like platform signs */
 .panel { background: var(--surface); border-radius: 1rem; overflow: clip; }
-.sign { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem clamp(1.25rem, 3vw, 2rem); background: var(--navy-900); color: var(--white); font-weight: 600; }
+.sign { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem clamp(1.25rem, 3vw, 2rem); background: var(--navy-900); color: var(--cyan-400); font-family: var(--led); font-size: 1.8rem; font-weight: 900; line-height: 1.2; -webkit-text-stroke: 0.6px currentColor; }
 .sign::before { content: ''; flex-shrink: 0; width: 0.9rem; height: 0.9rem; border: 0.2rem solid var(--cyan-400); border-radius: 50%; }
 .panel-body { padding: clamp(1.5rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem) clamp(1.75rem, 3vw, 2.25rem); }
 .navy { --surface: var(--navy-900); --text-soft: #a9c4db; --line: #2a4568; padding: clamp(1.5rem, 3vw, 2.25rem); color: var(--white); }
@@ -94,11 +99,13 @@ main { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--g
 
 .perks { display: grid; gap: 1.1rem; }
 .perks h3, .timeline h3 { font-size: 1.0625rem; }
+.timeline h3 { font-family: var(--display); font-weight: 400; }
 .timeline { display: grid; gap: 1.1rem; padding-inline-start: 1.6rem; }
 .timeline li { position: relative; }
 .timeline li::before { content: ''; position: absolute; inset-inline-start: -1.6rem; top: 0.3rem; width: 0.9rem; height: 0.9rem; border: 0.2rem solid var(--navy-900); border-radius: 50%; background: var(--cyan-400); }
 .timeline li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: -1.25rem; top: 1.2rem; bottom: -1.4rem; width: 0.2rem; background: var(--navy-900); }
-.sponsors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.3rem 1.5rem; font-size: 0.9375rem; line-height: 1.4; }
+.sponsors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.3rem 1.5rem; font-weight: 600; line-height: 1.4; }
+.sponsors { gap: 0.55rem 1.5rem; }
 
 .faqs { margin-block-start: 1rem; }
 details { interpolate-size: allow-keywords; border-block-end: 1px solid var(--line); }
@@ -131,7 +138,7 @@ footer li a { display: block; padding-block: 0.5rem; }
   background: var(--surface);
 }
 .line-status { display: flex; flex-direction: column; white-space: nowrap; font-size: 0.875rem; line-height: 1.35; }
-.line-status strong { font-size: 1.0625rem; }
+.line-status strong { font-family: var(--display); font-size: 1.125rem; font-weight: 400; }
 .line-track { position: relative; height: 100%; min-height: 3rem; margin-inline-end: 1.5rem; }
 .line-rail { position: absolute; top: 1.75rem; inset-inline: 0; height: 0.375rem; margin-block-start: -0.1875rem; border-radius: 1rem; background: var(--cyan-400); }
 .line-tick { position: absolute; top: 1.75rem; width: 0.25rem; height: 0.25rem; margin: -0.125rem; border-radius: 50%; background: var(--navy-900); }
@@ -158,6 +165,7 @@ footer li a { display: block; padding-block: 0.5rem; }
   .line-status { flex-direction: row; justify-content: space-between; gap: 1rem; margin-inline: -0.5rem; padding-block-start: 0.6rem; align-items: baseline; }
   .line-status strong { font-size: 0.9375rem; }
   .line-track { height: 3.25rem; margin-inline-end: 0; }
+  .line-track li a { min-width: 1.75rem; }
   .line-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 

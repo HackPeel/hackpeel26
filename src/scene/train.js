@@ -37,17 +37,12 @@ function windshield() {
   return s
 }
 
-export function buildTrain(logo) {
+export function buildTrain() {
   const group = new THREE.Group()
   const paint = painted()
   paint.roughness = 0.28
   const pane = glass('#0d2238', { roughness: 0.05 })
   const lamp = new THREE.MeshBasicMaterial({ color: '#ffffff' })
-  const texture = new THREE.Texture(logo)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 8
-  texture.needsUpdate = true
-  const decal = new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false })
   const cars = []
 
   for (let i = 0; i < 5; i++) {
@@ -95,12 +90,6 @@ export function buildTrain(logo) {
         l.position.set(side, 1.32, -L / 2 - 1.08)
         car.add(l)
       }
-    }
-    for (const side of [-1, 1]) {
-      const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.43), decal)
-      mark.position.set(side * (x + 0.03), 0.87, i === 4 ? -1.55 : 1.55)
-      mark.rotation.y = (side * Math.PI) / 2
-      car.add(mark)
     }
     group.add(car)
     cars.push(car)
