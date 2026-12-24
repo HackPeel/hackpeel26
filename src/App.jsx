@@ -23,7 +23,6 @@ function Stop({ id, name, children }) {
 
 export default function App() {
   const still = useSyncExternalStore(watchCalm, () => calm.matches)
-  const [paused, setPaused] = useState(false)
   const [current, setCurrent] = useState(0)
   const marker = useRef(null)
 
@@ -38,7 +37,8 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#about">Skip to content</a>
-      <Ride paused={paused} still={still} onMove={move} onStop={setCurrent} />
+      <Ride still={still} onMove={move} onStop={setCurrent} />
+      <LineMap current={current} markerRef={marker} />
 
       <main>
         <section className="stop hero" id="event" aria-labelledby="event-title">
@@ -139,21 +139,6 @@ export default function App() {
           </div>
         </section>
       </main>
-      <LineMap current={current} markerRef={marker}>
-        {!still && (
-          <button
-            type="button"
-            className="pause"
-            aria-label={paused ? 'Play scenery' : 'Pause scenery'}
-            title={paused ? 'Play scenery' : 'Pause scenery'}
-            onClick={() => setPaused(!paused)}
-          >
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-              <path d={paused ? 'M4.500 2.500V13.500L13.500 8Z' : 'M3.500 2.500H6.500V13.500H3.500ZM9.500 2.500H12.500V13.500H9.500Z'} />
-            </svg>
-          </button>
-        )}
-      </LineMap>
     </>
   )
 }

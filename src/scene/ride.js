@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { stationAt } from '../line.js'
 import { SPACING, at, elevation } from './path.js'
-import { HORIZON, buildSky } from './sky.js'
+import { FOG, HORIZON, buildSky } from './sky.js'
 import { buildTrain } from './train.js'
 import { buildWorld } from './world.js'
 
@@ -29,7 +29,7 @@ export function createRide(canvas) {
   scene.background = sky.background
   scene.environment = sky.environment
   scene.environmentIntensity = 0.75
-  scene.fog = new THREE.Fog(HORIZON, 110, 460)
+  scene.fog = new THREE.Fog(HORIZON, ...FOG)
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900)
   const world = buildWorld({ lite })
   const train = buildTrain()

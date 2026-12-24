@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { HORIZON } from './sky.js'
+import { FOG, HORIZON } from './sky.js'
 
 // Cartoon lake: flat colour bands, cell-shaped foam lines and a surf line along the shore.
 export function toonWater(shore) {
@@ -57,7 +57,7 @@ export function toonWater(shore) {
         c = mix(c, light, (1.0 - smoothstep(6.8, 7.0, off)) * 0.65);
         c = mix(c, vec3(1.0), (1.0 - smoothstep(0.3, 0.4, abs(off - line))) * smoothstep(0.0, 0.25, roll));
         c = mix(c, vec3(1.0), 1.0 - smoothstep(1.3, 1.4, off));
-        c = mix(c, haze, smoothstep(140.0, 480.0, depth));
+        c = mix(c, haze, smoothstep(${FOG.map((n) => n.toFixed(1)).join()}, depth));
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

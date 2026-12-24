@@ -2,17 +2,12 @@ import { stations, stops } from './line.js'
 
 const place = (i) => ({ insetInlineStart: `${(i / (stations.length - 1)) * 100}%` })
 
-export default function LineMap({ current, markerRef, children }) {
-  const next = stops[current + 1]
+export default function LineMap({ current, markerRef }) {
   return (
     <nav className="line-map" aria-label="Sections">
-      <p className="line-status" aria-hidden="true">
-        <strong>{stops[current].name}</strong>
-        <span>{next ? `Next: ${next.name}` : 'End of the line'}</span>
-      </p>
       <div className="line-track">
         <div className="line-rail" />
-        {stations.map((name, i) => <span key={name} className="line-tick" style={place(i)} />)}
+        {stations.map((name, i) => !stops.some((s) => s.at === i) && <span key={name} className="line-tick" style={place(i)} />)}
         <ol>
           {stops.map((s, i) => (
             <li key={s.id} style={place(s.at)}>
@@ -30,7 +25,6 @@ export default function LineMap({ current, markerRef, children }) {
           </svg>
         </div>
       </div>
-      {children}
     </nav>
   )
 }

@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 
 export const HORIZON = '#cfe9fb'
+// Distances from the camera where fog starts and where it hides everything
+export const FOG = [65, 300]
 
 // Renders a blue sky with cumulus clouds once into a cube map.
 // The same map lights the scene and shows up in glass and water.
@@ -43,6 +45,8 @@ export function buildSky(renderer, sun, size) {
         float lit = clamp((d - cloud(normalize(n + sun * 0.09 + vec3(0.0, 0.035, 0.0)))) * 3.2 + 0.5, 0.0, 1.0);
         vec3 puff = mix(vec3(0.58, 0.73, 0.90), vec3(1.08), smoothstep(0.0, 0.85, lit));
         c = mix(c, mix(puff, low, 1.0 - smoothstep(0.03, 0.2, y)), cover * 0.95);
+        // Fog bank along the horizon
+        c = mix(low, c, smoothstep(0.02, 0.17, y));
         gl_FragColor = vec4(n.y < 0.0 ? mix(low, vec3(0.42, 0.52, 0.45), smoothstep(0.0, -0.15, n.y)) : c, 1.0);
       }`,
   })

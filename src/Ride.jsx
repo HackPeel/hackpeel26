@@ -17,10 +17,10 @@ function readProgress(sections) {
   return sections.length - 1
 }
 
-export default function Ride({ paused, still, onMove, onStop }) {
+export default function Ride({ still, onMove, onStop }) {
   const canvasRef = useRef(null)
   const options = useRef({})
-  options.current = { paused, still, onMove, onStop }
+  options.current = { still, onMove, onStop }
   const [ready, setReady] = useState(false)
   const [stop, setStop] = useState(0)
 
@@ -52,7 +52,7 @@ export default function Ride({ paused, still, onMove, onStop }) {
       frame = requestAnimationFrame(loop)
       const dt = Math.min((now - last) / 1000, 0.1)
       last = now
-      const { paused, still, onMove, onStop } = options.current
+      const { still, onMove, onStop } = options.current
       const target = readProgress(sections)
       if (still) p = Math.round(target)
       else {
@@ -68,9 +68,8 @@ export default function Ride({ paused, still, onMove, onStop }) {
         if (still && ride) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' })
       }
       if (!ride) return
-      const quiet = paused || still
-      if (quiet && p === drawn) return
-      if (!quiet) ride.advance(dt)
+      if (still && p === drawn) return
+      if (!still) ride.advance(dt)
       ride.render(p)
       drawn = p
     }
