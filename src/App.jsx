@@ -1,106 +1,144 @@
-import Sticker from './Sticker.jsx'
-import { faqs, lastEventSponsors, links, stickers } from './content.js'
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
+import LineMap from './LineMap.jsx'
+import Photo from './Photo.jsx'
+import Ride from './Ride.jsx'
+import { event, faqs, lastEventSponsors, links, photos, ticketFacts } from './content.js'
+import { stationAt, stations } from './line.js'
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+const watchCalm = (f) => {
+  calm.addEventListener('change', f)
+  return () => calm.removeEventListener('change', f)
+}
+
+function Stop({ id, name, className = '', children }) {
+  return (
+    <section className={`stop ${className}`} id={id} aria-labelledby={`${id}-title`}>
+      <div className="panel">
+        <p className="sign">{name}</p>
+        <div className="panel-body">{children}</div>
+      </div>
+    </section>
+  )
+}
 
 export default function App() {
+  const still = useSyncExternalStore(watchCalm, () => calm.matches)
+  const [paused, setPaused] = useState(false)
+  const [current, setCurrent] = useState(0)
+  const marker = useRef(null)
+  const move = useCallback((p) => {
+    if (marker.current) marker.current.style.transform = `translateX(${(stationAt(p) / (stations.length - 1)) * 100}%)`
+  }, [])
+
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href="#cooksville">Skip to content</a>
+      <Ride paused={paused} still={still} onMove={move} onStop={setCurrent} />
 
-      <div className="hero">
-        <header className="wrap nav">
-          <a className="logo" href="#top" id="top">hack::peel</a>
-          <nav aria-label="Main">
-            <a href="#about">About</a>
-            <a href="#last-event">Last event</a>
-            <a href="#faq">FAQ</a>
-            <a href="#sponsor">Sponsor</a>
-          </nav>
-        </header>
-
-        <div className="wrap hero-body">
-          <div>
-            <h1>hack::peel</h1>
-            <p className="lede">
-              Peel Region’s high school hackathon is back on Sunday, May 2, 2027.
-              Bring an idea, or find one when you get here.
+      <main>
+        <section className="stop hero" id="port-credit" aria-labelledby="port-credit-title">
+          <h1 id="port-credit-title">hack::peel</h1>
+          <p className="lede">
+            Peel’s high school hackathon is back this May. Scroll to ride up Hurontario and see what’s ahead.
+          </p>
+          <div className="ticket">
+            <p className="ticket-date">
+              <span>{event.day}</span>
+              <strong>{event.date}</strong>
+              <span>{event.year}</span>
             </p>
-            <div className="actions">
-              <a className="button" href={links.discord}>Join the Discord</a>
-              <a className="text-link" href={links.instagram}>Follow on Instagram</a>
-            </div>
-            <p className="note">Registration details will be posted there first.</p>
+            <dl>
+              {ticketFacts.map((f) => (
+                <div key={f.label}>
+                  <dt>{f.label}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div className="stickers">
-            {stickers.map((s) => <Sticker key={s.front} {...s} />)}
-          </div>
-        </div>
-      </div>
-
-      <main id="main">
-        <section className="wrap split" id="about">
-          <h2>A place to make your first project, or your fiftieth</h2>
-          <div className="prose">
-            <p>
-              hack::peel gives high school students in Peel a safe, supportive space
-              to experiment with software and hardware, build teams and ship projects.
-            </p>
-            <p>
-              Students at The Woodlands Secondary School started it in 2022. Today
-              it’s run by FRC Team 4308, Absolute Robotics.
-            </p>
-          </div>
+          <a className="button" href={links.discord}>Join the Discord</a>
         </section>
 
-        <section className="last-event" id="last-event">
-          <div className="wrap">
-            <h2>120 students came to our last event</h2>
-            <p className="prose">
-              They travelled from all over Peel Region to The Woodlands Secondary
-              School on December 12 and 13, 2026, for two days of building, workshops
-              and a project fair.
-            </p>
-            <h3>Sponsors who made it possible</h3>
-            <ul className="sponsors">
+        <Stop id="cooksville" name="Cooksville">
+          <h2 id="cooksville-title">Make your first project, or your fiftieth</h2>
+          <p>
+            hack::peel gives high school students in Peel a safe, supportive space to experiment
+            with software and hardware, build teams and ship projects.
+          </p>
+          <Photo photo={photos.building} ratio="3 / 2" />
+          <p>
+            Students at The Woodlands Secondary School started it in 2022. Today it’s run by
+            FRC Team 4308, Absolute Robotics.
+          </p>
+        </Stop>
+
+        <Stop id="city-centre" name="Mississauga City Centre" className="wide">
+          <h2 id="city-centre-title">120 students came to our last event</h2>
+          <p>
+            They came from all over Peel Region to The Woodlands Secondary School on
+            December 12 and 13, 2026, for two days of building, workshops and a project fair.
+          </p>
+          <Photo photo={photos.crowd} ratio="16 / 9" />
+          <div className="board">
+            <h3>Sponsors who got us there</h3>
+            <ul>
               {lastEventSponsors.map((name) => <li key={name}>{name}</li>)}
             </ul>
           </div>
-        </section>
+        </Stop>
 
-        <section className="wrap split" id="faq">
-          <h2>Questions</h2>
-          <div>
+        <Stop id="courtneypark" name="Courtneypark">
+          <h2 id="courtneypark-title">Before you board</h2>
+          <div className="faqs">
             {faqs.map(({ q, a }) => (
-              <details key={q}>
+              <details key={q} name="faq">
                 <summary>{q}</summary>
                 <p>{a}</p>
               </details>
             ))}
           </div>
-        </section>
+        </Stop>
 
-        <section className="sponsor" id="sponsor">
-          <div className="wrap split">
-            <h2>Help us run the next one</h2>
-            <div className="prose">
-              <p>
-                Sponsors help provide mentors, meals, swag and prizes. We’re also
-                looking for mentors and volunteers.
-              </p>
-              <a className="button" href={links.email}>Email hello@hackpeel.ca</a>
-            </div>
-          </div>
-        </section>
+        <Stop id="brampton-gateway" name="Brampton Gateway">
+          <h2 id="brampton-gateway-title">The line ends here. Your project starts May 2.</h2>
+          <p>Join the Discord to hear when registration opens and to meet other hackers.</p>
+          <a className="button" href={links.discord}>Join the Discord</a>
+          <h3>Want to help run it?</h3>
+          <p>
+            We’re looking for sponsors, mentors and volunteers. Write to{' '}
+            <a href={links.email}>hello@hackpeel.ca</a>.
+          </p>
+          <footer>
+            <ul>
+              <li><a href={links.instagram}>Instagram</a></li>
+              <li><a href={links.devpost}>Devpost</a></li>
+              <li><a href={links.linktree}>Linktree</a></li>
+              <li><a href={links.conduct}>Code of conduct</a></li>
+              <li><a href={links.privacy}>Privacy</a></li>
+            </ul>
+            <p>
+              This page is a tribute to the Hazel McCallion Line, which is still being built.
+              We aren’t affiliated with Metrolinx.
+            </p>
+          </footer>
+        </Stop>
       </main>
-
-      <footer className="wrap">
-        <p>© 2026 hack::peel</p>
-        <nav aria-label="Footer">
-          <a href={links.devpost}>Devpost</a>
-          <a href={links.linktree}>Linktree</a>
-          <a href={links.conduct}>Code of conduct</a>
-          <a href={links.privacy}>Privacy</a>
-        </nav>
-      </footer>
+      <LineMap current={current} markerRef={marker}>
+        {!still && (
+          <button
+            type="button"
+            className="pause"
+            aria-label={paused ? 'Play scenery' : 'Pause scenery'}
+            title={paused ? 'Play scenery' : 'Pause scenery'}
+            onClick={() => setPaused(!paused)}
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d={paused ? 'M4.500 2.500V13.500L13.500 8Z' : 'M3.500 2.500H6.500V13.500H3.500ZM9.500 2.500H12.500V13.500H9.500Z'} />
+            </svg>
+          </button>
+        )}
+      </LineMap>
     </>
   )
 }

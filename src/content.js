@@ -10,12 +10,28 @@ export const links = {
   privacy: 'https://www.hackpeel.ca/privacy',
 }
 
-export const stickers = [
-  { front: 'May 2', back: 'Sunday, May 2, 2027. Hours are coming soon.' },
-  { front: 'Free', back: 'No entry fee. Meals, snacks and swag are on us.' },
-  { front: 'Grades\n9–12', back: 'Any Peel high school student, at any skill level.' },
-  { front: 'Teams of 4', back: 'Four at most. Come solo and find a team there.' },
+export const event = { day: 'Sunday', date: 'May 2', year: '2027' }
+
+export const ticketFacts = [
+  { label: 'Fare', value: 'Free, meals and swag included' },
+  { label: 'Riders', value: 'Peel students, grades\u00a09–12' },
+  { label: 'Seats', value: 'Solo or teams of up to\u00a04' },
+  { label: 'Venue and hours', value: 'Coming soon' },
 ]
+
+// Empty photo slots. Put the file in public/photos, then set `src` and `alt`.
+export const photos = {
+  building: {
+    src: null,
+    alt: '',
+    brief: 'Two to four students building something together, mid-work. Landscape 3:2, 1800px wide or more.',
+  },
+  crowd: {
+    src: null,
+    alt: '',
+    brief: 'The full December crowd or the busy project fair, from slightly above. Wide 16:9, 2400px wide or more.',
+  },
+}
 
 export const lastEventSponsors = [
   'The Woodlands Secondary School',

@@ -1,0 +1,44 @@
+import { useMemo } from 'react'
+
+// Flat version of the ride. Shows while the 3D scene loads and wherever WebGL is missing.
+const scenes = [
+  { sky: ['#6fb4ea', '#ffd0a6'], far: '#f2b48f', near: '#4a9d8f', ground: '#3fa9d6', height: [20, 60] },
+  { sky: ['#3a9df0', '#c4e9ff'], far: '#8fc7ee', near: '#e88f6f', ground: '#8cc97f', height: [50, 130] },
+  { sky: ['#5a3d9e', '#ff9270'], far: '#a65b93', near: '#46307f', ground: '#33235f', height: [170, 430] },
+  { sky: ['#1f3385', '#a99bec'], far: '#8a6fb0', near: '#2f3f8c', ground: '#253270', height: [40, 80] },
+  { sky: ['#0b1444', '#3c4fae'], far: '#2c3b8c', near: '#161f57', ground: '#0f1742', height: [50, 150] },
+]
+
+function skyline([low, high], seed, step) {
+  let path = 'M0 640'
+  for (let x = 0, i = seed; x < 1600; x += step, i++) {
+    const wave = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1
+    path += `V${Math.round(640 - low - wave * (high - low))}H${x + step - 14}V640H${x + step}`
+  }
+  return `${path}V700H0Z`
+}
+
+export default function Skyline({ stop }) {
+  const paths = useMemo(
+    () => scenes.map((s, i) => [skyline(s.height.map((h) => h * 1.35), i * 40 + 7, 74), skyline(s.height, i * 40, 98)]),
+    [],
+  )
+  return scenes.map((s, i) => (
+    <div key={s.near} className="skyline" data-on={i === stop} style={{ background: `linear-gradient(${s.sky[0]}, ${s.sky[1]} 75%)` }}>
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+        <path d={paths[i][0]} fill={s.far} />
+        <path d={paths[i][1]} fill={s.near} />
+        {i === 2 && (
+          <path fill="#e9a9b4" d="M700 640C700 520 744 470 728 360C716 270 690 230 706 130H826C842 230 800 280 812 370C824 470 846 520 832 640ZM884 640C892 540 860 480 876 390C890 310 914 280 900 200H1006C1020 290 986 320 990 400C994 490 1026 540 1012 640Z" />
+        )}
+        <path d="M0 640H1600V900H0Z" fill={s.ground} />
+        <path d="M0 690H1600" stroke="#fff" strokeWidth="6" />
+        <g transform="translate(820 612)">
+          <path d="M34 0H506Q528 0 536 26L546 72H-6L4 26Q12 0 34 0Z" fill="#fff" />
+          <path d="M-4 54H544V72H-6Z" fill="#2f8fe8" />
+          <path d="M40 14H140V40H40ZM156 14H256V40H156ZM284 14H384V40H284ZM400 14H500V40H400Z" fill="#16294d" />
+        </g>
+      </svg>
+    </div>
+  ))
+}
