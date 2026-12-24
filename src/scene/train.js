@@ -1,50 +1,79 @@
 import * as THREE from 'three'
-import { assemble, box, cyl, painted, textPlane } from './kit.js'
+import { assemble, box, cyl, glass, painted, profile, soft } from './kit.js'
 import { at, elevation, heading } from './path.js'
 
 const L = 4.9
 const GAP = 5.25
-const W = 1.9
+const W = 1.8
+const B = 0.2
+const NAVY = '#0b1f3a'
+const CYAN = '#00d9ff'
 
-function extrude(points, width, bevel) {
-  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)))
-  const g = new THREE.ExtrudeGeometry(shape, {
-    depth: width, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3,
-  })
-  return g.translate(0, 0, -width / 2).rotateY(Math.PI / 2)
+function middle() {
+  const s = new THREE.Shape()
+  s.moveTo(-L / 2 + B, 0.62)
+  s.lineTo(L / 2 - B, 0.62)
+  s.lineTo(L / 2 - B, 2.92)
+  s.lineTo(-L / 2 + B, 2.92)
+  return s
 }
 
-const mid = [[-L / 2, 0.45], [L / 2, 0.45], [L / 2, 3], [-L / 2, 3]]
-const nose = [
-  [-L / 2, 0.45], [L / 2 + 0.75, 0.45], [L / 2 + 0.95, 0.8], [L / 2 + 0.85, 1.3],
-  [L / 2 + 0.3, 2.2], [L / 2 - 0.45, 2.85], [L / 2 - 0.9, 3], [-L / 2, 3],
-]
-const screen = [
-  [L / 2 - 0.1, 1.5], [L / 2 + 0.78, 1.5], [L / 2 + 0.32, 2.24], [L / 2 - 0.42, 2.84], [L / 2 - 0.8, 2.84],
-]
+function nose() {
+  const s = new THREE.Shape()
+  s.moveTo(-L / 2 + B, 0.62)
+  s.lineTo(L / 2 + 0.7, 0.62)
+  s.bezierCurveTo(L / 2 + 1.1, 0.7, L / 2 + 1.05, 1.25, L / 2 + 0.8, 1.6)
+  s.bezierCurveTo(L / 2 + 0.45, 2.2, L / 2, 2.9, L / 2 - 1, 2.92)
+  s.lineTo(-L / 2 + B, 2.92)
+  return s
+}
 
-export function buildTrain() {
+// The windshield follows the nose curve just outside the body.
+function windshield() {
+  const s = new THREE.Shape()
+  s.moveTo(L / 2 - 0.4, 1.62)
+  s.lineTo(L / 2 + 0.79, 1.62)
+  s.bezierCurveTo(L / 2 + 0.45, 2.2, L / 2, 2.88, L / 2 - 0.9, 2.9)
+  return s
+}
+
+export function buildTrain(logo) {
   const group = new THREE.Group()
-  const glow = new THREE.MeshLambertMaterial({ color: '#16294d', emissive: '#ffd48a', emissiveIntensity: 0 })
-  const lamp = new THREE.MeshBasicMaterial({ color: '#fff6d8' })
   const paint = painted()
+  paint.roughness = 0.28
+  const pane = glass('#0d2238', { roughness: 0.05 })
+  const lamp = new THREE.MeshBasicMaterial({ color: '#ffffff' })
+  const texture = new THREE.Texture(logo)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 8
+  texture.needsUpdate = true
+  const decal = new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false })
   const cars = []
 
   for (let i = 0; i < 5; i++) {
     const car = new THREE.Group()
     const end = i === 0 || i === 4
-    const x = W / 2 + 0.13
+    const x = W / 2 + B
     const parts = [
-      [extrude(end ? nose : mid, W, 0.12), '#ffffff'],
-      [box(W + 0.28, 0.5, L), '#2f8fe8', [0, 0.72, 0]],
-      [box(W + 0.285, 0.12, L), '#ffc83d', [0, 1.05, 0]],
-      [box(1.3, 0.3, 3), '#c9d6e4', [0, 3.24, 0]],
-      [box(1.5, 0.4, 1.6), '#25324a', [0, 0.24, 0]],
+      [profile(end ? nose() : middle(), W, B, 5), '#ffffff'],
+      [box(2 * x + 0.02, 0.62, L - 0.1), NAVY, [0, 0.86, 0]],
+      [box(2 * x + 0.03, 0.07, L - 0.1), CYAN, [0, 1.21, 0]],
+      [soft(1.5, 0.42, 3.4, 0.14), '#e4ebf2', [0, 3.28, 0]],
+      [soft(1.1, 0.3, 0.9, 0.1), '#b8c6d4', [0, 3.5, -0.9]],
+      [box(1.5, 0.34, 2.2), '#1a2536', [0, 0.32, 0]],
     ]
-    if (i) parts.push([box(1.6, 2.2, 0.5), '#3a465e', [0, 1.75, -GAP / 2]])
+    for (const z of [-0.7, 0.7]) {
+      parts.push([cyl(0.3, 0.3, 1.5, 16), '#5d6b7c', [0, 0.31, z], [0, 0, Math.PI / 2]])
+    }
+    for (const side of [-1, 1]) {
+      // Door frames
+      for (const z of [-0.68, 0, 0.68]) parts.push([box(0.03, 2.05, 0.05), '#c4d1de', [side * (x + 0.012), 1.75, z]])
+    }
+    if (i) parts.push([soft(1.8, 2.3, 0.7, 0.1), '#2a3648', [0, 1.75, -GAP / 2]])
     if (i === 2) {
-      parts.push([box(0.08, 1.2, 0.08), '#25324a', [0, 3.9, 0.35], [0.6, 0, 0]])
-      parts.push([box(1.5, 0.07, 0.12), '#25324a', [0, 4.45, 0]])
+      parts.push([box(0.07, 1.25, 0.07), '#1a2536', [0, 3.95, 0.3], [0.7, 0, 0]])
+      parts.push([box(0.07, 0.9, 0.07), '#1a2536', [0, 4.15, 0.35], [-0.8, 0, 0]])
+      parts.push([box(1.5, 0.06, 0.14), '#1a2536', [0, 4.46, 0.05]])
     }
     const body = new THREE.Mesh(assemble(parts), paint)
     body.castShadow = body.receiveShadow = true
@@ -52,29 +81,26 @@ export function buildTrain() {
 
     const panes = []
     for (const side of [-1, 1]) {
-      for (const z of [-1.55, 0, 1.55]) {
-        panes.push([box(0.04, z ? 1.05 : 1.9, z ? 1.25 : 1.3), '#fff', [side * x, z ? 2.05 : 1.7, z]])
-      }
+      panes.push([box(0.03, 1.02, 1.55), '#fff', [side * x, 2.12, -1.5]])
+      panes.push([box(0.03, 1.02, 1.55), '#fff', [side * x, 2.12, 1.5]])
+      for (const z of [-0.34, 0.34]) panes.push([box(0.03, 1.7, 0.52), '#fff', [side * x, 1.85, z]])
     }
-    if (end) panes.push([extrude(screen, W - 0.1, 0.14), '#fff'])
-    const windows = new THREE.Mesh(assemble(panes), glow)
+    if (end) panes.push([profile(windshield(), W - 0.36, 0.235, 5), '#fff'])
+    const windows = new THREE.Mesh(assemble(panes), pane)
     car.add(windows)
 
     if (end) {
-      for (const side of [-0.7, 0.7]) {
-        const l = new THREE.Mesh(cyl(0.13, 0.13, 0.12), lamp)
-        l.rotation.x = Math.PI / 2
-        l.position.set(side, 1.15, -L / 2 - 1.02)
+      for (const side of [-0.62, 0.62]) {
+        const l = new THREE.Mesh(soft(0.42, 0.13, 0.14, 0.05), lamp)
+        l.position.set(side, 1.32, -L / 2 - 1.08)
         car.add(l)
       }
     }
-    if (i === 1 || i === 3) {
-      for (const side of [-1, 1]) {
-        const name = textPlane('hack::peel', { w: 1.6, h: 0.42, size: 0.86 })
-        name.position.set(side * (x + 0.02), 0.73, 1.6)
-        name.rotation.y = (side * Math.PI) / 2
-        car.add(name)
-      }
+    for (const side of [-1, 1]) {
+      const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.43), decal)
+      mark.position.set(side * (x + 0.03), 0.87, i === 4 ? -1.55 : 1.55)
+      mark.rotation.y = (side * Math.PI) / 2
+      car.add(mark)
     }
     group.add(car)
     cars.push(car)
@@ -82,7 +108,6 @@ export function buildTrain() {
 
   return {
     group,
-    glow,
     place(d) {
       cars.forEach((car, i) => {
         const cd = d + (2 - i) * GAP

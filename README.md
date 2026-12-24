@@ -8,12 +8,12 @@ npm run dev      # local dev server
 npm run build    # production build in dist/
 ```
 
-The page is a ride up the Hazel McCallion Line. Scrolling moves a three.js train through five stops, from dawn at Port Credit to night at Brampton Gateway.
+The page is a ride up the Hazel McCallion Line. Scrolling moves a three.js train through five sections: Event, About, History, FAQ and Join.
 
-- `src/content.js`: event details, sponsors, links, FAQ and photo slots
+- `src/content.js`: event details, history, sponsors, links and FAQ
 - `src/App.jsx`: section copy
-- `src/line.js`: the 19 stations and the five featured stops
-- `src/scene/`: the 3D world, train, camera shots and time-of-day colours
+- `src/line.js`: the 19 stations and the five that hold a section
+- `src/scene/`: the 3D world, train, sky and camera shots
 - `src/Skyline.jsx`: the 2D version shown while 3D loads or when WebGL is unavailable
 
-To add a photo, put it in `public/photos/`, then set `src` (for example `/photos/crowd.jpg`) and `alt` in `src/content.js`.
+Colours come from the logo: navy `#0b1f3a`, cyan `#00d9ff` and white. They are set at the top of `src/styles.css`.

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export function random(seed) {
   let a = seed
@@ -11,7 +12,9 @@ export function random(seed) {
   }
 }
 
-export const lambert = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra })
+export const matte = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra })
+export const glass = (color = '#1d4468', extra) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.08, metalness: 0.55, ...extra })
 
 // Merge coloured primitives into one vertex-coloured geometry.
 // Each part: [geometry, color, [x, y, z], [rx, ry, rz]]
@@ -34,7 +37,8 @@ export function assemble(parts) {
 
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d)
 export const cyl = (a, b, h, s = 12) => new THREE.CylinderGeometry(a, b, h, s)
-export const painted = () => new THREE.MeshLambertMaterial({ vertexColors: true })
+export const painted = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })
+export const soft = (w, h, d, r = 0.15) => new RoundedBoxGeometry(w, h, d, 2, r)
 
 // items: { p: Vector3, s: [x, y, z], r: number, c: color }
 export function instances(geometry, material, items) {
@@ -63,38 +67,146 @@ export function blocks(geometry, material, items, size = 140) {
   return [...groups.values()].map((list) => instances(geometry, material, list))
 }
 
-// Buildings get their windows in the shader, so one box geometry draws the whole city.
-export function buildingMaterial(night) {
-  const m = new THREE.MeshLambertMaterial()
+// Side profile (x forward, y up) swept across a width. Forward becomes -z.
+export function profile(shape, width, bevel, steps = 3) {
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: width, bevelSize: bevel, bevelThickness: bevel, bevelSegments: steps, curveSegments: 10,
+  })
+  return toCreasedNormals(g.translate(0, 0, -width / 2).rotateY(Math.PI / 2), 0.7)
+}
+
+// Facades are drawn in the shader, so one box draws the whole city.
+// Each building is a glass curtain wall, a balcony slab block or a punched-window block.
+export function buildingMaterial() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.8 })
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uNight = night
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vP; varying vec3 vN; varying float vSeed; varying float vH;`)
+        varying vec3 vP; varying vec3 vN; varying float vSeed; varying vec3 vS; varying float vBase;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-        vP = position * sc; vN = normal; vH = sc.y;
+        vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vP = position * vS; vN = normal; vBase = instanceMatrix[3].y;
         vSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 437.5);`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uNight; varying vec3 vP; varying vec3 vN; varying float vSeed; varying float vH;
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+        varying vec3 vP; varying vec3 vN; varying float vSeed; varying vec3 vS; varying float vBase;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float band(float f, float a, float b, float w) { return smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float side = abs(vN.x) > 0.5 ? vP.z : vP.x;
-        vec2 g = vec2(side / mix(0.9, 1.5, vSeed), vP.y / 1.05);
-        vec2 f = fract(g); vec2 w = fwidth(g);
-        vec2 e = smoothstep(vec2(0.14, 0.24) - w, vec2(0.14, 0.24) + w, f)
-               * (1.0 - smoothstep(vec2(0.86, 0.82) - w, vec2(0.86, 0.82) + w, f));
-        float pane = mix(e.x * e.y, 0.42, smoothstep(0.35, 0.9, max(w.x, w.y)));
-        pane *= step(abs(vN.y), 0.5) * step(vP.y, vH - 0.7) * step(0.9, vP.y);
+        float wall = step(abs(vN.y), 0.5);
+        bool alongZ = abs(vN.x) > 0.5;
+        float side = alongZ ? vP.z : vP.x;
+        float span = alongZ ? vS.z : vS.x;
+        float curtain = step(vSeed, 0.42);
+        float ribbon = step(0.42, vSeed) * step(vSeed, 0.72);
+        float bay = span / max(floor(span / mix(1.5, 1.1, curtain)), 1.0);
+        vec2 g = vec2((side + span * 0.5) / bay, vP.y / 1.15);
+        vec2 f = fract(g); vec2 w = fwidth(g) * 0.75;
+        vec4 edge = curtain > 0.5 ? vec4(0.05, 0.95, 0.07, 0.95) : ribbon > 0.5 ? vec4(-1.0, 2.0, 0.34, 0.98) : vec4(0.2, 0.8, 0.24, 0.82);
+        float px = band(f.x, edge.x, edge.y, w.x);
+        float py = band(f.y, edge.z, edge.w, w.y);
+        float far = smoothstep(0.4, 1.0, max(w.x, w.y));
+        float pane = mix(px * py, mix(0.36, 0.72, max(curtain, ribbon * 0.8)), far);
+        pane *= wall * step(vP.y, vS.y - 0.5);
+        // Shopfronts at street level
+        float shop = wall * step(vBase, 0.1) * step(vP.y, 2.3);
+        pane = mix(pane, band(f.x, 0.06, 0.94, w.x) * band(vP.y, 0.25, 1.9, 0.04), shop);
         float roll = hash(floor(g) + vSeed * 91.0 + vN.xz * 7.0);
-        float lit = step(1.0 - uNight * 0.62, roll);
-        vec3 warm = mix(vec3(1.0, 0.72, 0.32), vec3(1.0, 0.9, 0.66), hash(floor(g) + 3.0));
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.55, 0.72), pane * 0.8);`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += warm * pane * lit * smoothstep(0.0, 0.5, uNight);`)
+        vec3 tint = mix(vec3(0.045, 0.15, 0.27), vec3(0.11, 0.30, 0.45), roll * 0.7 + vSeed * 0.3);
+        tint = mix(tint, vec3(0.55, 0.64, 0.7), step(0.9, roll) * (1.0 - far));
+        // Shade under each window head reads as depth
+        float head = smoothstep(edge.w - 0.22, edge.w, f.y) * (1.0 - far) * (1.0 - shop);
+        diffuseColor.rgb = mix(diffuseColor.rgb, tint * (1.0 - head * 0.6), pane);
+        // Contact shading at the base
+        diffuseColor.rgb *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 4.5, vP.y + vBase)), wall);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.07 + roll * 0.08, pane);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        metalnessFactor = mix(metalnessFactor, 0.62, pane);`)
   }
   return m
+}
+
+// Tileable ripples for the lake
+export function ripples(size = 256) {
+  const rand = random(7)
+  const waves = Array.from({ length: 26 }, () => {
+    const k = 2 + Math.floor(rand() * 13)
+    const a = rand() * Math.PI * 2
+    return [Math.round(Math.cos(a) * k), Math.round(Math.sin(a) * k), rand() * 6.28, 1 / k]
+  })
+  const data = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let dx = 0
+      let dy = 0
+      for (const [kx, ky, phase, amp] of waves) {
+        const c = Math.cos(((kx * x + ky * y) / size) * Math.PI * 2 + phase) * amp
+        dx += kx * c
+        dy += ky * c
+      }
+      const n = new THREE.Vector3(-dx * 0.09, -dy * 0.09, 1).normalize()
+      data.set([n.x * 127 + 128, n.y * 127 + 128, n.z * 127 + 128, 255], (y * size + x) * 4)
+    }
+  }
+  const t = new THREE.DataTexture(data, size, size)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  t.needsUpdate = true
+  return t
+}
+
+// Soft mottled grey used to break up large flat surfaces
+export function grain(low, repeat, size = 256) {
+  const rand = random(11)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const x = canvas.getContext('2d')
+  x.fillStyle = '#fff'
+  x.fillRect(0, 0, size, size)
+  for (let i = 0; i < 900; i++) {
+    const r = 2 + rand() * 16
+    const px = rand() * size
+    const py = rand() * size
+    x.fillStyle = `rgb(${low} / ${0.02 + rand() * 0.035})`
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+      x.beginPath()
+      x.arc(px + ox, py + oy, r, 0, 7)
+      x.fill()
+    }
+  }
+  const t = new THREE.CanvasTexture(canvas)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(...repeat)
+  t.anisotropy = 8
+  return t
+}
+
+// A leafy crown: overlapping lumpy blobs, dark underneath and light on top
+export function treeCrown(seed) {
+  const rand = random(seed)
+  const lumps = [[0, 2.5, 0, 1.15], [0.75, 2.2, 0.2, 0.8], [-0.65, 2.3, 0.4, 0.8], [0.1, 2.2, -0.75, 0.82], [0.1, 3.4, 0.05, 0.85], [-0.35, 3, -0.4, 0.7]]
+  const g = mergeGeometries(lumps.map(([x, y, z, r]) => {
+    const b = mergeVertices(new THREE.IcosahedronGeometry(r, 2).deleteAttribute('uv').deleteAttribute('normal'))
+    const p = b.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const k = 1 + (rand() - 0.5) * 0.2
+      p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k * 0.94 + y, p.getZ(i) * k + z)
+    }
+    b.computeVertexNormals()
+    return b
+  }))
+  const p = g.attributes.position
+  const colors = new Float32Array(p.count * 3)
+  for (let i = 0; i < p.count; i++) {
+    const v = 0.5 + 0.55 * THREE.MathUtils.smoothstep(p.getY(i), 1.3, 4) + (rand() - 0.5) * 0.1
+    colors.fill(v, i * 3, i * 3 + 3)
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  return g
 }
 
 export function textPlane(text, { w, h, bg, fg = '#ffffff', size = 0.56, radius = 0 }) {
@@ -121,6 +233,6 @@ export function textPlane(text, { w, h, bg, fg = '#ffffff', size = 0.56, radius 
   map.anisotropy = 8
   return new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map, transparent: true }),
+    new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }),
   )
 }

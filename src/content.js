@@ -10,28 +10,24 @@ export const links = {
   privacy: 'https://www.hackpeel.ca/privacy',
 }
 
-export const event = { day: 'Sunday', date: 'May 2', year: '2027' }
-
-export const ticketFacts = [
-  { label: 'Fare', value: 'Free, meals and swag included' },
-  { label: 'Riders', value: 'Peel students, grades\u00a09–12' },
-  { label: 'Seats', value: 'Solo or teams of up to\u00a04' },
+export const eventFacts = [
+  { label: 'Cost', value: 'Free, meals and swag included' },
+  { label: 'Who can come', value: 'Peel students, grades\u00a09–12' },
+  { label: 'Teams', value: 'Solo or up to 4 people' },
   { label: 'Venue and hours', value: 'Coming soon' },
 ]
 
-// Empty photo slots. Put the file in public/photos, then set `src` and `alt`.
-export const photos = {
-  building: {
-    src: null,
-    alt: '',
-    brief: 'Two to four students building something together, mid-work. Landscape 3:2, 1800px wide or more.',
-  },
-  crowd: {
-    src: null,
-    alt: '',
-    brief: 'The full December crowd or the busy project fair, from slightly above. Wide 16:9, 2400px wide or more.',
-  },
-}
+export const perks = [
+  { title: 'Help at every level', text: 'Mentors are there whether you’re writing your first line or your millionth.' },
+  { title: 'A team, if you want one', text: 'Come with friends, or find teammates when you arrive.' },
+  { title: 'Food and swag', text: 'Meals, snacks, shirts and stickers, all free.' },
+]
+
+export const history = [
+  { when: '2022', what: 'Students at The Woodlands Secondary School run the first hack::peel, with more than 100 participants.' },
+  { when: 'Dec 2026', what: 'FRC Team 4308, Absolute Robotics, brings it back for two days at The Woodlands. 120 students come from all over Peel.' },
+  { when: 'May 2027', what: 'The next one is Sunday, May 2.' },
+]
 
 export const lastEventSponsors = [
   'The Woodlands Secondary School',

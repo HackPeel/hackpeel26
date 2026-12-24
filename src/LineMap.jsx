@@ -5,7 +5,7 @@ const place = (i) => ({ insetInlineStart: `${(i / (stations.length - 1)) * 100}%
 export default function LineMap({ current, markerRef, children }) {
   const next = stops[current + 1]
   return (
-    <nav className="line-map" aria-label="Stops">
+    <nav className="line-map" aria-label="Sections">
       <p className="line-status" aria-hidden="true">
         <strong>{stops[current].name}</strong>
         <span>{next ? `Next: ${next.name}` : 'End of the line'}</span>
@@ -25,8 +25,8 @@ export default function LineMap({ current, markerRef, children }) {
         </ol>
         <div className="line-marker" ref={markerRef} aria-hidden="true">
           <svg viewBox="0 0 44 20" width="44" height="20">
-            <path d="M5 1H33Q38 1 40.500 7L43 14V18H1V5Q1 1 5 1Z" fill="#fff" stroke="#101c3d" strokeWidth="2" />
-            <path d="M6 6H12V11H6ZM16 6H22V11H16ZM26 6H36L38 11H26Z" fill="#101c3d" />
+            <path d="M5 1H33Q38 1 40.500 7L43 14V18H1V5Q1 1 5 1Z" fill="#fff" stroke="#0b1f3a" strokeWidth="2" />
+            <path d="M6 6H12V11H6ZM16 6H22V11H16ZM26 6H36L38 11H26Z" fill="#0b1f3a" />
           </svg>
         </div>
       </div>

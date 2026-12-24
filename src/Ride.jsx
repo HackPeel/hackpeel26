@@ -79,10 +79,12 @@ export default function Ride({ paused, still, onMove, onStop }) {
     addEventListener('pointermove', point, { passive: true })
     canvas.addEventListener('webglcontextlost', lost)
 
-    Promise.all([import('./scene/ride.js'), document.fonts.load('700 40px "Space Grotesk Variable"')])
+    const logo = new Image()
+    logo.src = '/logo.png'
+    Promise.all([import('./scene/ride.js'), logo.decode(), document.fonts.load('700 40px "Space Grotesk Variable"')])
       .then(([{ createRide }]) => {
         if (dead) return
-        ride = createRide(canvas)
+        ride = createRide(canvas, logo)
         ride.advance(0)
         resize()
         ride.render(p)

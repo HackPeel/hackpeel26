@@ -7,11 +7,11 @@ export const stations = [
 
 // Stops with a section on the page. `at` is the index in `stations`.
 export const stops = [
-  { id: 'port-credit', name: 'Port Credit', at: 0 },
-  { id: 'cooksville', name: 'Cooksville', at: 5 },
-  { id: 'city-centre', name: 'City Centre', at: 9 },
-  { id: 'courtneypark', name: 'Courtneypark', at: 14 },
-  { id: 'brampton-gateway', name: 'Brampton Gateway', at: 18 },
+  { id: 'event', name: 'Event', at: 0 },
+  { id: 'about', name: 'About', at: 5 },
+  { id: 'history', name: 'History', at: 9 },
+  { id: 'faq', name: 'FAQ', at: 14 },
+  { id: 'join', name: 'Join', at: 18 },
 ]
 
 // Ride position (0 to 4) to station position (0 to 18).
