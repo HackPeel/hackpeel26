@@ -167,12 +167,12 @@ export function grain(low, repeat, size = 256) {
   return t
 }
 
-// A leafy crown: overlapping lumpy blobs, dark underneath and light on top
-export function treeCrown(seed, far) {
+// Leafy lumps, dark underneath and light on top, with loose leaves standing off the surface.
+// lumps: [x, y, z, radius]. shade: the heights where the light starts and ends.
+export function crown(seed, lumps, detail, leaves, shade) {
   const rand = random(seed)
-  const lumps = [[0, 2.5, 0, 1.15], [0.75, 2.2, 0.2, 0.8], [-0.65, 2.3, 0.4, 0.8], [0.1, 2.2, -0.75, 0.82], [0.1, 3.4, 0.05, 0.85], [-0.35, 3, -0.4, 0.7]].slice(0, far ? 2 : 6)
-  const g = mergeGeometries(lumps.map(([x, y, z, r]) => {
-    const b = mergeVertices(new THREE.IcosahedronGeometry(r, far ? 1 : 2).deleteAttribute('uv').deleteAttribute('normal'))
+  const parts = lumps.map(([x, y, z, r]) => {
+    const b = mergeVertices(new THREE.IcosahedronGeometry(r, detail).deleteAttribute('uv').deleteAttribute('normal'))
     const p = b.attributes.position
     for (let i = 0; i < p.count; i++) {
       const k = 1 + (rand() - 0.5) * 0.2
@@ -180,15 +180,56 @@ export function treeCrown(seed, far) {
     }
     b.computeVertexNormals()
     return b
-  }))
+  })
+  if (leaves) parts.push(looseLeaves(rand, lumps, leaves))
+  const g = mergeGeometries(parts)
   const p = g.attributes.position
   const colors = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
-    const v = 0.5 + 0.55 * THREE.MathUtils.smoothstep(p.getY(i), 1.3, 4) + (rand() - 0.5) * 0.1
+    const v = 0.5 + 0.55 * THREE.MathUtils.smoothstep(p.getY(i), ...shade) + (rand() - 0.5) * 0.1
     colors.fill(v, i * 3, i * 3 + 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   return g
+}
+
+// Kite-shaped leaves with the normal of the lump below them, so they blend into its shading.
+function looseLeaves(rand, lumps, perLump) {
+  const pos = []
+  const nor = []
+  const index = []
+  const n = new THREE.Vector3()
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  const q = new THREE.Vector3()
+  for (const [x, y, z, r] of lumps) {
+    for (let i = 0; i < perLump; i++) {
+      n.set(rand() - 0.5, rand() - 0.35, rand() - 0.5).normalize()
+      c.copy(n).multiplyScalar(r * 0.97).add(q.set(x, y, z))
+      // Leaves inside another lump would never show.
+      if (lumps.some(([lx, ly, lz, lr]) => c.distanceTo(q.set(lx, ly, lz)) < lr * 0.9)) continue
+      a.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(n).normalize()
+      b.crossVectors(n, a).addScaledVector(n, 0.7).normalize()
+      const l = 0.2 + rand() * 0.14
+      const k = pos.length / 3
+      for (const [s, t] of [[0, 0], [0.42, 0.5], [0, 1], [-0.42, 0.5]]) {
+        pos.push(...q.copy(c).addScaledVector(a, s * l).addScaledVector(b, t * l).toArray())
+        nor.push(...n.toArray())
+      }
+      index.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 2, k + 1, k, k + 3, k + 2)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  g.setIndex(index)
+  return g
+}
+
+export function treeCrown(seed, far, leaves = 0) {
+  const lumps = [[0, 2.5, 0, 1.15], [0.75, 2.2, 0.2, 0.8], [-0.65, 2.3, 0.4, 0.8], [0.1, 2.2, -0.75, 0.82], [0.1, 3.4, 0.05, 0.85], [-0.35, 3, -0.4, 0.7]].slice(0, far ? 2 : 6)
+  return crown(seed, lumps, far ? 1 : 2, leaves, [1.3, 4])
 }
 
 export function textPlane(text, { w, h, bg, fg = '#ffffff', size = 0.56, radius = 0, res = 1024, font = '700 #px "Space Grotesk Variable"', edge }) {

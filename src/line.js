@@ -29,7 +29,7 @@ export const MAP_END = stops.at(-1).at
 export const TRANSFER = stops.length - 2
 
 // The bus trip, in seconds. Boarding and getting off are at walking pace.
-const trip = { approach: 2.6, on: 7.1, drive: 13, off: 2.7, reveal: 2.8 }
+const trip = { approach: 2.6, on: 7.1, drive: 18, off: 2.7, reveal: 2.8 }
 export const TRIP_SECONDS = Object.values(trip).reduce((a, b) => a + b)
 
 // How far through each part of the trip the rider is (0 to 1), from the share of the whole trip

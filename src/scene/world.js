@@ -4,7 +4,9 @@ import { lastEventSponsors } from '../content.js'
 import { crossStreets, stations, stops } from '../line.js'
 import { assemble, blocks, box, buildingMaterial, cyl, glass, grain, instances, matte, painted, profile, random, soft, textPlane, treeCrown } from './kit.js'
 import { LENGTH, SPACING, at, elevation, heading, ribbon } from './path.js'
+import { SCHOOL } from './route.js'
 import { toonWater } from './water.js'
+import { blow, buildFoliage, leafy } from './foliage.js'
 import { buildWoodlands } from './woodlands.js'
 
 const D = (station, offset = 0) => station * SPACING + offset
@@ -17,6 +19,9 @@ const crossings = stations.map((_, i) => D(i, nudged[i] ?? 23))
 const onCrossing = (d, r = 0) => crossings.some((c) => Math.abs(c - d) < HALF + 2 + r)
 const SIDE_STREETS = [64, 116, 168]
 const SHORE = 18
+// Streets stop at the school grounds, west of Erindale Station Rd.
+const grounds = [SCHOOL.d - 50, SCHOOL.d + 50]
+const atSchool = (d) => d > grounds[0] && d < grounds[1]
 
 export function buildWorld({ lite }) {
   const root = new THREE.Group()
@@ -159,7 +164,7 @@ export function buildWorld({ lite }) {
     [D(7.3), D(8.35), -48, -14],
     [D(14, -20), D(14, 60), -48, -14],
     [D(18, -26), D(18, 34), -46, -14],
-    [898, 1040, -175, -69],
+    [...grounds, -200, -69],
   ]
   const taken = []
   const blocked = (d, u, ru, rd = ru) =>
@@ -350,9 +355,11 @@ export function buildWorld({ lite }) {
     if (rand() < 0.6) tree(d, range(26, 34))
   }
   for (let i = 0; i < 44; i++) tree(range(-9, 24), pick([-1, 1]) * range(17, 60))
-  const foliage = matte('#ffffff', { vertexColors: true, roughness: 0.95 })
-  scatter(treeCrown(3), foliage, trees.filter((_, i) => i % 2))
-  scatter(treeCrown(8), foliage, trees.filter((_, i) => !(i % 2)))
+  const leaves = leafy(0.008)
+  const loose = lite ? 0 : 26
+  moving.push(blow)
+  scatter(treeCrown(3, false, loose), leaves, trees.filter((_, i) => i % 2))
+  scatter(treeCrown(8, false, loose), leaves, trees.filter((_, i) => !(i % 2)))
   scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745'), trees)
 
   neighbourhoods()
@@ -372,20 +379,31 @@ export function buildWorld({ lite }) {
   cityCentre()
   courtneypark()
   bramptonGateway()
-  buildWoodlands({ V, add, model, label, scatter, strip, paint, leaf, lite })
+  const foliage = buildFoliage({ V, scatter, lite })
+  const open = (d, u, r) => !blocked(d, u, r)
+  buildWoodlands({ V, add, model, label, scatter, strip, paint, leaf, foliage, open, crossings, lite })
+  // Greenery in every gap between buildings, thickest beside the line, and in the lakeside park
+  for (const side of [-1, 1]) {
+    foliage.sow(900, [2, LENGTH + 30], [side * 14.6, side * 38], open)
+    foliage.sow(lite ? 0 : 900, [2, LENGTH + 60], [side * 38, side * 110], open)
+    foliage.sow(130, [-10.5, 16], [side * 15.5, side * 62], (d, u) => Math.abs(u) > 14.6)
+  }
+  foliage.draw()
   traffic()
 
   function intersections() {
     const r = (d) => heading(d)
-    const spots = crossings.map((d) => ({ p: V(d, 0, 0), r: r(d) }))
+    // 400 wide, or from the school's side of Erindale Station Rd eastward
+    const spots = crossings.map((d) => (atSchool(d) ? { p: V(d, 69.5, 0), s: [261 / 400, 1, 1], r: r(d) } : { p: V(d, 0, 0), r: r(d) }))
     // Sidewalk, asphalt and side streets
     scatter(box(400, 0.03, HALF * 2 + 4).translate(0, 0, 0), matte('#e6eef3'), spots, { cast: false })
     scatter(box(400, 0.03, HALF * 2).translate(0, 0.058, 0), matte('#46566b'), spots, { cast: false })
     for (const k of SIDE_STREETS) {
       for (const side of [-1, 1]) {
-        for (const [a, b] of k === 64 ? [[2, D(6.4)], [D(11), LENGTH + 60]] : [[2, LENGTH + 60]]) {
-          strip(side * k - 3, side * k + 3, 0.05, '#4f6076', a, b)
-        }
+        const before = Math.max(...crossings.filter((c) => c < grounds[0]))
+        const after = Math.min(...crossings.filter((c) => c > grounds[1]))
+        const runs = k === 64 ? [[2, D(6.4)], [D(11), LENGTH + 60]] : side < 0 ? [[2, before], [after, LENGTH + 60]] : [[2, LENGTH + 60]]
+        for (const [a, b] of runs) strip(side * k - 3, side * k + 3, 0.05, '#4f6076', a, b)
       }
     }
 
@@ -396,7 +414,7 @@ export function buildWorld({ lite }) {
       for (const side of [-1, 1]) {
         for (let u = 3.3; u < 10; u += 1.15) for (const e of [-1, 1]) bars.push({ p: V(d + e * (HALF + 2), side * u, 0.075), r: r(d) })
         for (let o = -3.6; o < 4; o += 1.15) bars.push({ p: V(d + o, side * 12.4, 0.085), r: r(d) + Math.PI / 2 })
-        for (let u = 17; u < 190; u += 5) lines.push({ p: V(d, side * u, 0.085), r: r(d) + Math.PI / 2 })
+        for (let u = 17; u < (side < 0 && atSchool(d) ? 58 : 190); u += 5) lines.push({ p: V(d, side * u, 0.085), r: r(d) + Math.PI / 2 })
         stopBars.push({ p: V(d - side * (HALF + 4.4), side * 6.5, 0.075), r: r(d) })
       }
     })
@@ -568,15 +586,14 @@ export function buildWorld({ lite }) {
     for (const [d, u] of [[-9, -20], [-4, -27], [3, -19], [9, -25], [-10, -33], [14, -20], [-8, 19], [-3, 27], [-10, 31]]) green.push([d, u])
     const plants = green.filter(([d, u]) => !onCrossing(d, 0.5) && !SIDE_STREETS.some((k) => Math.abs(Math.abs(u) - k) < 4.5))
       .map(([d, u]) => ({ p: V(d, u, 0), s: Array(3).fill(range(0.8, 1.5)), r: rand() * 6, c: pick(leaf) }))
-    scatter(treeCrown(5, true), foliage, plants, quiet)
+    scatter(treeCrown(5, true, loose), leaves, plants, quiet)
     scatter(cyl(0.14, 0.2, 1.5, 5).translate(0, 0.75, 0), matte('#7a5745'), plants, quiet)
     const woods = []
     for (let d = -8; d < LENGTH + 210; d += lite ? 14 : 8) {
       for (const side of [-1, 1]) for (const u of [206, 222]) woods.push({ p: V(d, side * (u + range(-5, 5)), -1), s: [range(8, 12), range(5, 9), range(7, 11)], c: pick(leaf.slice(0, 4)) })
     }
     for (let x = -200; x <= 200; x += 9) {
-      // West of here the treeline sits behind the school.
-      for (const d of x > -30 ? [118, 134] : [196, 212]) woods.push({ p: V(LENGTH + d, x, -1), s: [range(8, 12), range(5, 10), range(7, 11)], c: pick(leaf.slice(0, 4)) })
+      for (const d of [118, 134]) woods.push({ p: V(LENGTH + d, x, -1), s: [range(8, 12), range(5, 10), range(7, 11)], c: pick(leaf.slice(0, 4)) })
     }
     scatter(new THREE.IcosahedronGeometry(1, 2), matte('#ffffff', { roughness: 1 }), woods, quiet)
   }
@@ -918,7 +935,9 @@ export function buildWorld({ lite }) {
     crossings.forEach((d) => {
       for (const side of [-1, 1]) {
         for (let k = 0; k < 3; k++) {
-          if (rand() < 0.45) continue
+          // Our bus turns left through the front spot on Steeles.
+          const busTurn = side < 0 && k === 0 && d === crossings.at(-1)
+          if (rand() < 0.45 || busTurn) continue
           const u = side * (16.4 + k * 5)
           parkedCars.push({ p: V(d + side * 2.2, u, 0.04), r: heading(d) + side * Math.PI / 2 })
         }

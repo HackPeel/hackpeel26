@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { LAST_STATION, TRANSFER, stationAt, tripAt } from '../line.js'
 import { buildBus } from './bus.js'
 import { SPACING, at, elevation } from './path.js'
-import { SCHOOL, buildRoute } from './route.js'
+import { buildRoute, bySchool } from './route.js'
 import { FOG, HORIZON, buildSky } from './sky.js'
 import { buildTrain } from './train.js'
 import { walkOff, walkOn } from './walk.js'
@@ -21,8 +21,8 @@ const shots = [
 
 // The view of the school at the end
 const arrival = {
-  cam: at(913, SCHOOL.u + 20, 8, new THREE.Vector3()),
-  look: at(957, SCHOOL.u - 8, 5, new THREE.Vector3()),
+  cam: bySchool(20, 8, 53),
+  look: bySchool(-8, 4.4, 9),
 }
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils
