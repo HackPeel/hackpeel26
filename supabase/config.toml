@@ -1,0 +1,5 @@
+project_id = "hack-peel"
+
+# Called by the database, which sends its own secret. The function checks it.
+[functions.sync-sheet]
+verify_jwt = false

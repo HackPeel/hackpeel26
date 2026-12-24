@@ -1,0 +1,70 @@
+/* Register and dashboard pages */
+html { scroll-behavior: auto; scroll-padding-block: 1.5rem; }
+body { min-height: 100svh; background: linear-gradient(#74b6f5, #dcebfb 40rem); }
+
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: calc(0.75rem + env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right)) 0.75rem max(var(--gutter), env(safe-area-inset-left)); background: var(--surface-strong); color: var(--white); }
+.topbar img { display: block; width: 9rem; height: auto; }
+.topbar :focus-visible { outline-color: var(--accent); box-shadow: none; }
+
+.account { display: grid; gap: 1.5rem; align-items: start; max-width: calc(36rem + 2 * var(--gutter)); margin-inline: auto; padding-block: clamp(1.5rem, 5vw, 3.5rem); }
+.account h1 { font-family: var(--display); font-size: clamp(1.75rem, 4vw, 2.4rem); font-weight: 400; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.account h2.sign { font-family: inherit; }
+.account .panel { min-width: 0; }
+.loading { padding: 1.5rem; font-weight: 600; }
+
+@media (min-width: 60rem) {
+  .account.wide { max-width: calc(68rem + 2 * var(--gutter)); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pass { grid-column: 1 / -1; }
+}
+
+.pass .status { display: inline-block; padding: 0.2rem 0.8rem; border-radius: 2rem; background: var(--bus); color: var(--action-text); font-weight: 700; }
+.facts dd { overflow-wrap: anywhere; }
+
+/* Forms */
+form, .group { display: grid; gap: 1.25rem; }
+form .button { justify-self: start; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.field { display: grid; gap: 0.35rem; }
+.field > span, .choices legend { font-weight: 600; }
+legend { padding: 0; }
+.group { padding-block-start: 1.25rem; border-block-start: 1px solid var(--line); }
+.group legend { float: left; font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.group legend + .hint { margin-block-start: -0.9rem; }
+.hint { font-size: 0.9375rem; color: var(--text-soft); }
+input, textarea, button { font: inherit; color: inherit; }
+.field input, .field textarea { width: 100%; min-height: 3rem; padding: 0.6rem 0.85rem; border: 1px solid var(--blue-600); border-radius: 0.6rem; background: var(--white); }
+.field textarea { resize: vertical; }
+::placeholder { color: #5f7f99; opacity: 1; }
+.choices div { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 0.35rem; }
+.choices label { position: relative; }
+.choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choices span { display: grid; place-items: center; min-width: 3.25rem; min-height: 3rem; padding-inline: 0.9rem; border: 1px solid var(--blue-600); border-radius: 0.6rem; background: var(--white); }
+.choices input:checked + span { background: var(--surface-strong); border-color: var(--surface-strong); color: var(--white); font-weight: 700; }
+.choices input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 3px; }
+.check { display: flex; gap: 0.75rem; align-items: flex-start; }
+.check input { flex-shrink: 0; width: 1.4rem; height: 1.4rem; margin: 0.1rem 0 0; accent-color: var(--surface-strong); }
+.problem { padding: 0.7rem 1rem; border-radius: 0.6rem; background: #ffe3dd; color: #8a1f10; font-weight: 600; }
+
+button { cursor: pointer; }
+.button { border: 0; }
+.button:disabled { opacity: 0.6; cursor: default; }
+.button.danger { background: #b3301d; color: var(--white); }
+.link, .plain { min-height: 2.75rem; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.plain { text-decoration: none; font-weight: 600; }
+
+/* Team */
+.panel-body > .team-name { margin-block-start: 0; overflow-wrap: anywhere; }
+.members { font-weight: 600; }
+.members li { padding-block: 0.6rem; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
+.code strong { font-size: 1.6rem; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.code .actions { margin-block-start: 0.5rem; }
+
+.panel-body > dialog { margin: auto; }
+dialog { max-width: min(30rem, calc(100vw - 2rem)); padding: 1.75rem; border: 0; border-radius: 1rem; background: var(--surface); color: var(--text); }
+dialog::backdrop { background: rgb(11 58 102 / 0.6); }
+dialog > * + * { margin-block-start: 1rem; }
+
+@media (hover: hover) {
+  .plain:hover { text-decoration: underline; }
+  .button.danger:hover { background: #962514; }
+}

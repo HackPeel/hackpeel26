@@ -1,6 +1,7 @@
 // All event details live here. Update this file as May plans are confirmed.
 
 export const links = {
+  register: '/register/',
   discord: 'https://www.hackpeel.ca/discord',
   instagram: 'https://www.instagram.com/hackpeel/',
   devpost: 'https://hack-peel.devpost.com/',
@@ -71,10 +72,10 @@ export const faqs = [
   },
   {
     q: 'How do I register?',
-    a: "We'll post the registration link on Discord and Instagram when it opens.",
+    a: 'Select Register at the top or bottom of this page and enter your email. Your dashboard then lets you change your details and team up with friends.',
   },
   {
     q: 'What if I have accessibility or dietary needs?',
-    a: "Email hello@hackpeel.ca and tell us what you need. We'll work out accommodations with you.",
+    a: "Add dietary needs when you register. For accessibility, email hello@hackpeel.ca and we'll work out accommodations with you.",
   },
 ]

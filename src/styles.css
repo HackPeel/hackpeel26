@@ -96,6 +96,8 @@ main { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--g
   transition: transform 150ms var(--ease-out), background-color 150ms ease;
 }
 .button:active { transform: scale(0.96); }
+.button.quiet { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 
 /* Stop panels, built like platform signs */
 .panel { background: var(--surface); border-radius: 1rem; overflow: clip; }
@@ -158,6 +160,7 @@ footer li a { display: block; padding-block: 0.5rem; }
 
 @media (hover: hover) {
   .button:hover { background: var(--action-hover); }
+  .button.quiet:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
   .line-track li a:hover .line-name, footer a:hover { text-decoration: underline; }
   summary:hover { text-decoration: underline; }
 }

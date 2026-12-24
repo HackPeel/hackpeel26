@@ -60,7 +60,10 @@ export default function App() {
                 </div>
               ))}
             </dl>
-            <a className="button" href={links.discord}>Join the Discord</a>
+            <div className="actions">
+              <a className="button" href={links.register}>Register</a>
+              <a className="button quiet" href={links.discord}>Join the Discord</a>
+            </div>
           </div>
         </section>
 
@@ -118,8 +121,11 @@ export default function App() {
           <div className="panel strong">
             <p className="sign">Join</p>
             <h2 id="join-title">This is your stop. Your project starts May 2.</h2>
-            <p>Join the Discord to hear when registration opens and to meet other hackers.</p>
-            <a className="button" href={links.discord}>Join the Discord</a>
+            <p>Register for free, then join the Discord to meet other hackers and hear event news.</p>
+            <div className="actions">
+              <a className="button" href={links.register}>Register</a>
+              <a className="button quiet" href={links.discord}>Join the Discord</a>
+            </div>
             <h3>Want to help run it?</h3>
             <p>
               We’re looking for mentors and volunteers. Write to{' '}
