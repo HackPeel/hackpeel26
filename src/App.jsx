@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import LineMap from './LineMap.jsx'
 import Ride from './Ride.jsx'
 import { eventFacts, faqs, history, lastEventSponsors, links, perks } from './content.js'
-import { MAP_END, TRANSFER, stationAt } from './line.js'
+import { MAP_END, TRANSFER, stationAt, tripAt } from './line.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const watchCalm = (f) => {
@@ -33,7 +33,7 @@ export default function App() {
   const move = useCallback((p) => {
     if (!marker.current) return
     marker.current.style.transform = `translateX(${(stationAt(p) / MAP_END) * 100}%)`
-    marker.current.dataset.bus = p > TRANSFER + 0.1
+    marker.current.dataset.bus = p > TRANSFER && tripAt(p - TRANSFER).on === 1
   }, [])
 
   return (

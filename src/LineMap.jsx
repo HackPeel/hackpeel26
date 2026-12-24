@@ -21,14 +21,14 @@ export default function LineMap({ current, markerRef }) {
         </ol>
         <div className="line-marker" ref={markerRef} aria-hidden="true">
           <svg className="line-train" viewBox="0 0 44 20" width="44" height="20">
-            <path d="M5 1H33Q38 1 40.500 7L43 14V18H1V5Q1 1 5 1Z" fill="#fff" stroke="#21164f" strokeWidth="2" />
-            <path d="M6 6H12V11H6ZM16 6H22V11H16ZM26 6H36L38 11H26Z" fill="#21164f" />
+            <path d="M5 1H33Q38 1 40.500 7L43 14V18H1V5Q1 1 5 1Z" fill="#fff" stroke="#0f4a80" strokeWidth="2" />
+            <path d="M6 6H12V11H6ZM16 6H22V11H16ZM26 6H36L38 11H26Z" fill="#0f4a80" />
           </svg>
           <svg className="line-coach" viewBox="0 0 44 20" width="44" height="20">
-            <path d="M8 1H36Q39 1 39 4V15H5V4Q5 1 8 1Z" fill="#ffb81f" stroke="#21164f" strokeWidth="2" />
-            <path d="M9 5H16V10H9ZM19 5H26V10H19ZM29 5H37V10H29Z" fill="#21164f" />
-            <circle cx="13" cy="15.5" r="3" fill="#fff" stroke="#21164f" strokeWidth="2" />
-            <circle cx="31" cy="15.5" r="3" fill="#fff" stroke="#21164f" strokeWidth="2" />
+            <path d="M8 1H36Q39 1 39 4V15H5V4Q5 1 8 1Z" fill="#ffb81f" stroke="#0f4a80" strokeWidth="2" />
+            <path d="M9 5H16V10H9ZM19 5H26V10H19ZM29 5H37V10H29Z" fill="#0f4a80" />
+            <circle cx="13" cy="15.5" r="3" fill="#fff" stroke="#0f4a80" strokeWidth="2" />
+            <circle cx="31" cy="15.5" r="3" fill="#fff" stroke="#0f4a80" strokeWidth="2" />
           </svg>
         </div>
       </div>

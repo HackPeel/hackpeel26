@@ -13,7 +13,7 @@ export function random(seed) {
 }
 
 export const matte = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra })
-export const glass = (color = '#2b2f72', extra) =>
+export const glass = (color = '#1f6fae', extra) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.08, metalness: 0.55, ...extra })
 
 // Merge coloured primitives into one vertex-coloured geometry.
@@ -114,8 +114,8 @@ export function buildingMaterial() {
         float shop = wall * step(vBase, 0.1) * step(vP.y, 2.3);
         pane = mix(pane, band(f.x, 0.06, 0.94, w.x) * band(vP.y, 0.25, 1.9, 0.04), shop);
         float roll = hash(floor(g) + vSeed * 91.0 + vN.xz * 7.0);
-        vec3 tint = mix(vec3(0.06, 0.10, 0.29), vec3(0.15, 0.27, 0.50), roll * 0.7 + vSeed * 0.3);
-        tint = mix(tint, vec3(0.84, 0.70, 0.58), step(0.93, roll) * (1.0 - far));
+        vec3 tint = mix(vec3(0.07, 0.24, 0.43), vec3(0.18, 0.46, 0.68), roll * 0.7 + vSeed * 0.3);
+        tint = mix(tint, vec3(0.72, 0.86, 0.94), step(0.93, roll) * (1.0 - far));
         // Brick courses, stone sills and lintels
         vec2 course = vec2(side / 0.44, vP.y / 0.17);
         course.x += 0.5 * mod(floor(course.y), 2.0);

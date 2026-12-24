@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Skyline from './Skyline.jsx'
 import { installGlide } from './glide.js'
-import { TRANSFER, stops } from './line.js'
+import { TRANSFER, TRIP_SECONDS, stops } from './line.js'
 
-// The bus trip takes longer than the hops between train stops.
-const BUS_TRIP = 12500
+// Extra time for the panels to leave and enter the screen at either end
+const BUS_TRIP = TRIP_SECONDS * 1140
 
 const clamp = (n) => Math.min(Math.max(n, 0), 1)
 

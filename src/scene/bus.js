@@ -1,18 +1,14 @@
 import * as THREE from 'three'
 import { assemble, box, cyl, painted, soft, textPlane } from './kit.js'
 
-const INK = '#21164f'
+const INK = '#0f4a80'
 const GOLD = '#ffb81f'
 const CORAL = '#ff6a55'
-const TRIM = '#3a3160'
+const TRIM = '#1d5486'
 const SIDE = 1.25
 const FRONT = -4.6
 const BACK = 4.6
 const LED = '900 #px "Doto Variable"'
-
-// Seat of the rider, just behind the driver, and a spot on the curb by the front door
-export const SEAT = new THREE.Vector3(0.42, 2.2, -2.15)
-export const CURB = new THREE.Vector3(4.6, 2.2, -5.4)
 
 // A hollow bus: the camera rides inside, so the cabin is modelled too. Forward is -z, the door is on +x.
 export function buildBus() {
@@ -27,9 +23,9 @@ export function buildBus() {
   const long = BACK - FRONT
   const doorBack = -2.75
   const parts = [
-    [box(2 * SIDE, 0.14, long), '#8d84a8', [0, 0.52, 0]],
+    [box(2 * SIDE, 0.14, long), '#7f9db5', [0, 0.52, 0]],
     [soft(2 * SIDE + 0.1, 0.2, long + 0.1, 0.08), '#ffffff', [0, 3.16, 0]],
-    [soft(1.6, 0.26, 2.6, 0.1), '#e3dcf2', [0, 3.36, 1.6]],
+    [soft(1.6, 0.26, 2.6, 0.1), '#d8ecfa', [0, 3.36, 1.6]],
     // Left wall, right wall behind the door, back wall
     [box(0.08, 1.05, long), GOLD, [-SIDE, 0.95, 0]],
     [box(0.08, 1.05, BACK - doorBack), GOLD, [SIDE, 0.95, (BACK + doorBack) / 2]],
@@ -57,22 +53,22 @@ export function buildBus() {
     // Driver
     [soft(0.62, 0.2, 0.56, 0.08), CORAL, [-0.62, 1.1, -3.1]],
     [soft(0.58, 0.86, 0.16, 0.07), CORAL, [-0.62, 1.55, -2.8]],
-    [soft(0.5, 0.66, 0.3, 0.12), '#e2dcf0', [-0.62, 1.55, -3.05]],
+    [soft(0.5, 0.66, 0.3, 0.12), '#d9ecf9', [-0.62, 1.55, -3.05]],
     [cyl(0.07, 0.08, 0.14, 10), '#a8704e', [-0.62, 1.92, -3.05]],
     [new THREE.SphereGeometry(0.17, 18, 14), '#a8704e', [-0.62, 2.1, -3.07]],
     [new THREE.SphereGeometry(0.185, 18, 10, 0, 7, 0, Math.PI / 2), INK, [-0.62, 2.13, -3.07]],
     [soft(0.26, 0.03, 0.2, 0.01), INK, [-0.62, 2.15, -3.28]],
-    ...[-0.24, 0.24].map((x) => [soft(0.12, 0.13, 0.6, 0.05), '#e2dcf0', [-0.62 + x, 1.58, -3.34], [0.05, 0, 0]]),
+    ...[-0.24, 0.24].map((x) => [soft(0.12, 0.13, 0.6, 0.05), '#d9ecf9', [-0.62 + x, 1.58, -3.34], [0.05, 0, 0]]),
     // Seats
     ...[-0.7, 0.75].flatMap((x) => [-0.55, 0.65, 1.85, 3.05].flatMap((z) => [
-      [soft(0.86, 0.14, 0.5, 0.05), '#5a41c9', [x, 1.0, z]],
-      [soft(0.86, 0.72, 0.12, 0.05), '#5a41c9', [x, 1.35, z + 0.26]],
+      [soft(0.86, 0.14, 0.5, 0.05), '#2f8fe0', [x, 1.0, z]],
+      [soft(0.86, 0.72, 0.12, 0.05), '#2f8fe0', [x, 1.35, z + 0.26]],
       [box(0.1, 0.4, 0.3), TRIM, [x, 0.76, z]],
     ])),
     // Wheels, mirrors and lamps
     ...[-2.1, 2.7].flatMap((z) => [-1.08, 1.08].flatMap((x) => [
-      [cyl(0.5, 0.5, 0.36, 18), '#1c1930', [x, 0.5, z], [0, 0, Math.PI / 2]],
-      [cyl(0.24, 0.24, 0.4, 12), '#d8d2e4', [x, 0.5, z], [0, 0, Math.PI / 2]],
+      [cyl(0.5, 0.5, 0.36, 18), '#16222e', [x, 0.5, z], [0, 0, Math.PI / 2]],
+      [cyl(0.24, 0.24, 0.4, 12), '#d3e2ee', [x, 0.5, z], [0, 0, Math.PI / 2]],
     ])),
     ...[-1, 1].flatMap((k) => [
       [box(0.4, 0.05, 0.05), INK, [k * 1.42, 2.62, FRONT - 0.15]],
@@ -111,7 +107,7 @@ export function buildBus() {
   wheel.rotation.order = 'XYZ'
 
   const sign = (text, w, h, x, y, z, r) => {
-    const plane = textPlane(text, { w, h, bg: '#120b30', fg: GOLD, size: 0.8, radius: 0.1, font: LED })
+    const plane = textPlane(text, { w, h, bg: '#07263f', fg: GOLD, size: 0.8, radius: 0.1, font: LED })
     plane.position.set(x, y, z)
     plane.rotation.y = r
     group.add(plane)

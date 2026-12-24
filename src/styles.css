@@ -1,25 +1,32 @@
 :root {
-  /* Primitives: indigo and marigold carry the page, coral appears in the scene */
-  --indigo-900: #21164f;
-  --indigo-700: #42357c;
-  --marigold-400: #ffb81f;
-  --marigold-200: #ffd577;
+  /* Primitives: light blue leads, deep blue is for text and the logo's backdrop */
+  --blue-900: #0b3a66;
+  --blue-800: #0f4a80;
+  --blue-700: #2a6da6;
+  --blue-600: #3f6787;
+  --blue-500: #38a5ee;
+  --blue-300: #7fd0ff;
+  --blue-200: #b5e3ff;
+  --blue-100: #d9f0ff;
+  --blue-50: #f4fbff;
+  --gray-400: #8298aa;
+  --yellow-400: #ffb81f;
   --white: #fff;
-  --lilac-600: #5c5480;
-  --lilac-400: #958daa;
-  --lilac-300: #c3b9e0;
-  --lilac-200: #e2dcf0;
 
   /* Roles */
-  --text: var(--indigo-900);
-  --text-soft: var(--lilac-600);
-  --surface: var(--white);
-  --surface-strong: var(--indigo-900);
-  --line: var(--lilac-200);
-  --accent: var(--marigold-400);
-  --action: var(--marigold-400);
-  --action-hover: var(--marigold-200);
-  --action-text: var(--indigo-900);
+  --text: var(--blue-900);
+  --text-soft: var(--blue-600);
+  --surface: var(--blue-50);
+  --surface-strong: var(--blue-800);
+  --sign: var(--blue-200);
+  --bar: var(--blue-100);
+  --line: var(--blue-200);
+  --rail: var(--blue-500);
+  --bus: var(--yellow-400);
+  --accent: var(--blue-300);
+  --action: var(--blue-300);
+  --action-hover: var(--blue-200);
+  --action-text: var(--blue-900);
 
   /* Display for headlines, LED for anything a train sign would say */
   --display: 'Dela Gothic One', 'Space Grotesk Variable', sans-serif;
@@ -70,7 +77,7 @@ main { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--g
 .stop { max-width: 32rem; margin-block-end: 135vh; }
 .stop:last-child { margin-block-end: 0; min-height: calc(100svh - var(--map-height)); padding-block-end: 1.5rem; }
 /* Room for the bus trip */
-#sponsors { margin-block-end: 300vh; }
+#sponsors { margin-block-end: 450vh; }
 .stop:not(.hero) { padding-block-start: 1.5rem; }
 
 .hero { max-width: 35rem; min-height: 100svh; padding-block: calc(var(--map-height) + 1.5rem) 1.5rem; display: grid; align-items: center; }
@@ -94,11 +101,11 @@ main { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--g
 
 /* Stop panels, built like platform signs */
 .panel { background: var(--surface); border-radius: 1rem; overflow: clip; }
-.sign { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem clamp(1.25rem, 3vw, 2rem); background: var(--surface-strong); color: var(--accent); font-family: var(--led); font-size: 1.8rem; font-weight: 900; line-height: 1.2; -webkit-text-stroke: 0.6px currentColor; }
-.sign::before { content: ''; flex-shrink: 0; width: 0.9rem; height: 0.9rem; border: 0.2rem solid var(--accent); border-radius: 50%; }
+.sign { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem clamp(1.25rem, 3vw, 2rem); background: var(--sign); color: var(--text); font-family: var(--led); font-size: 1.8rem; font-weight: 900; line-height: 1.2; -webkit-text-stroke: 0.6px currentColor; }
+.sign::before { content: ''; flex-shrink: 0; width: 0.9rem; height: 0.9rem; border: 0.2rem solid currentColor; border-radius: 50%; }
 .panel-body { padding: clamp(1.5rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem) clamp(1.75rem, 3vw, 2.25rem); }
-.strong { --surface: var(--surface-strong); --text-soft: var(--lilac-300); --line: var(--indigo-700); padding: clamp(1.5rem, 3vw, 2.25rem); color: var(--white); }
-.strong .sign { padding: 0; }
+.strong { --surface: var(--surface-strong); --text-soft: var(--blue-200); --line: var(--blue-700); --sign: transparent; padding: clamp(1.5rem, 3vw, 2.25rem); color: var(--white); }
+.strong .sign { padding: 0; color: var(--accent); }
 .strong :focus-visible { outline-color: var(--accent); box-shadow: none; }
 .panel-body > * + *, .strong > * + * { margin-block-start: 1.25rem; }
 .panel-body > h3, .strong > h3 { margin-block-start: 2.25rem; }
@@ -135,13 +142,13 @@ footer li a { display: block; padding-block: 0.5rem; }
   position: fixed; z-index: 2; inset-inline: 0; top: 0; height: var(--map-height);
   padding-block-start: env(safe-area-inset-top);
   padding-inline: max(3rem, env(safe-area-inset-left)) max(3rem, env(safe-area-inset-right));
-  background: var(--surface);
+  background: var(--bar);
 }
 .line-track { position: relative; height: 100%; }
-.line-rail { position: absolute; top: 1.75rem; inset-inline-start: 0; height: 0.375rem; margin-block-start: -0.1875rem; border-radius: 1rem; background: var(--accent); }
+.line-rail { position: absolute; top: 1.75rem; inset-inline-start: 0; height: 0.375rem; margin-block-start: -0.1875rem; border-radius: 1rem; background: var(--rail); }
 /* Dotted where the bus takes over from the train */
-.line-bus { position: absolute; top: 1.75rem; inset-inline-end: 0; height: 0.375rem; margin-block-start: -0.1875rem; background: radial-gradient(circle closest-side, #ff6a55 94%, transparent) 0 0 / 0.75rem 100%; }
-.line-tick { position: absolute; top: 1.75rem; width: 0.5rem; height: 0.5rem; margin: -0.25rem; border-radius: 50%; background: var(--lilac-400); }
+.line-bus { position: absolute; top: 1.75rem; inset-inline-end: 0; height: 0.375rem; margin-block-start: -0.1875rem; background: radial-gradient(circle closest-side, var(--bus) 94%, transparent) 0 0 / 0.75rem 100%; }
+.line-tick { position: absolute; top: 1.75rem; width: 0.5rem; height: 0.5rem; margin: -0.25rem; border-radius: 50%; background: var(--gray-400); }
 .line-track li { position: absolute; top: 0; }
 .line-track li a { position: absolute; top: 0; inset-inline-start: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; min-width: 3rem; padding-block: 1.125rem 0.5rem; text-decoration: none; white-space: nowrap; font-size: 0.875rem; line-height: 1.3; }
 .line-dot { width: 1.25rem; height: 1.25rem; border: 0.25rem solid var(--text); border-radius: 50%; background: #fff; }

@@ -13,21 +13,21 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
   const front = 7
 
   // Road, driveway and bus loop
-  const road = '#524d68'
+  const road = '#4f6076'
   strip(-67, -61, 0.05, road, 880, 962)
-  strip(-61, -60.2, 0.07, '#ebe4dc', 862, 962)
-  strip(-67.8, -67, 0.07, '#ebe4dc', 862, 906)
+  strip(-61, -60.2, 0.07, '#e6eef3', 862, 962)
+  strip(-67.8, -67, 0.07, '#e6eef3', 862, 906)
   model([
     [box(48, 0.05, 9), road, [0, 0.05, 0]],
   ], 912.6, -84)
   model([
-    [box(24, 0.04, 36), '#ebe4dc', [0, 0.05, 0]],
+    [box(24, 0.04, 36), '#e6eef3', [0, 0.05, 0]],
     [box(15, 0.05, 32), road, [0, 0.07, -0.5]],
     ...[-5.4, 0, 5.4].map((z) => [box(0.16, 0.02, 3), '#ffffff', [3.2, 0.11, z]]),
     ...Array.from({ length: 11 }, (_, i) => [box(0.6, 0.02, 2.4), '#ffffff', [i * 1.3 - 6.5, 0.11, -13.6]]),
   ], 926, u)
   // Walk from the loop to the doors
-  model([[box(16, 0.06, 16), '#ebe4dc', [0, 0.04, 0]]], 950, u)
+  model([[box(16, 0.06, 16), '#e6eef3', [0, 0.04, 0]]], 950, u)
 
   // Brick wings. The mesh is doubled in size so storeys match the bus.
   const school = new THREE.Group()
@@ -50,12 +50,12 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
     ...[-5.3, 5.3].map((x) => [box(0.5, 7.5, 2.6), '#fff3e2', [x, 3.75, front - 0.6]]),
     ...[-2.7, 0, 2.7].map((x) => [box(0.14, 7.2, 0.14), '#fff3e2', [x, 3.6, front + 0.62]]),
     [box(10.4, 0.14, 0.14), '#fff3e2', [0, 5.6, front + 0.62]],
-    [soft(15, 0.5, 6, 0.12), '#ffb81f', [0, 3.6, front + 3.2]],
-    [box(15.1, 0.14, 6.1), '#21164f', [0, 3.34, front + 3.2]],
-    ...[-6.6, 6.6].map((x) => [cyl(0.16, 0.16, 3.4, 12), '#21164f', [x, 1.7, front + 5.6]]),
-    ...[-1.35, 1.35].map((x) => [box(0.08, 2.4, 0.1), '#21164f', [x, 1.25, front + 0.72]]),
+    [soft(15, 0.5, 6, 0.12), '#7fd0ff', [0, 3.6, front + 3.2]],
+    [box(15.1, 0.14, 6.1), '#0f4a80', [0, 3.34, front + 3.2]],
+    ...[-6.6, 6.6].map((x) => [cyl(0.16, 0.16, 3.4, 12), '#0f4a80', [x, 1.7, front + 5.6]]),
+    ...[-1.35, 1.35].map((x) => [box(0.08, 2.4, 0.1), '#0f4a80', [x, 1.25, front + 0.72]]),
     // Rooftop units
-    ...[-26, -14, 15, 27].map((x) => [box(3, 1.1, 3), '#c4bbd4', [x, 8.7, -1]]),
+    ...[-26, -14, 15, 27].map((x) => [box(3, 1.1, 3), '#b8cbda', [x, 8.7, -1]]),
     // Flower beds
     ...[-15.5, 15.5].map((x) => [soft(13, 0.5, 2, 0.15), '#fff3e2', [x, 0.2, front + 2.4]]),
     ...[-15.5, 15.5].map((x) => [box(12.4, 0.1, 1.5), '#6b4a3a', [x, 0.44, front + 2.4]]),
@@ -66,7 +66,7 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
   ]), paint)
   trim.castShadow = trim.receiveShadow = true
   school.add(trim)
-  const lobby = new THREE.Mesh(box(10.4, 7.2, 1.6), glass('#3b3f8c'))
+  const lobby = new THREE.Mesh(box(10.4, 7.2, 1.6), glass('#4aa3dc'))
   lobby.position.set(0, 3.7, front - 0.3)
   school.add(lobby)
   school.position.copy(V(d, u, 0))
@@ -74,7 +74,7 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
   add(school)
   const place = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), r).add(school.position)
 
-  const name = label('The Woodlands Secondary School', { w: 14.4, h: 1.25, size: 0.62, bg: '#21164f', radius: 0.12, font: '#px "Dela Gothic One"' }, d, u, 0, r)
+  const name = label('The Woodlands Secondary School', { w: 14.4, h: 1.25, size: 0.62, bg: '#0f4a80', radius: 0.12, font: '#px "Dela Gothic One"' }, d, u, 0, r)
   name.position.copy(place(0, 4.6, front + 5.9))
 
   // Flowers, trees and a corner sign
@@ -103,9 +103,9 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
 
   const post = 903
   model([[soft(0.5, 2.6, 6.6, 0.15), '#a4553f', [0, 1.2, 0]], [box(0.7, 0.3, 7), '#fff3e2', [0, 2.6, 0]]], post, -71, 0, Math.PI / 2 - 0.35)
-  const face = label('The Woodlands\nSecondary School', { w: 5.8, h: 1.7, size: 0.32, bg: '#21164f', radius: 0.06, font: '#px "Dela Gothic One"' }, post, -71, 1.45, heading(post) - 0.35 + Math.PI)
+  const face = label('The Woodlands\nSecondary School', { w: 5.8, h: 1.7, size: 0.32, bg: '#0f4a80', radius: 0.06, font: '#px "Dela Gothic One"' }, post, -71, 1.45, heading(post) - 0.35 + Math.PI)
   face.rotation.y = heading(post) - 0.35
   face.position.add(new THREE.Vector3(0, 0, 0.3).applyAxisAngle(new THREE.Vector3(0, 1, 0), face.rotation.y))
-  model([[cyl(0.07, 0.07, 4.2, 8), '#5d5680', [0, 2.1, 0]]], STEELES + 7, -58.6)
-  label('Erindale Station Rd', { w: 4, h: 0.86, bg: '#5a41c9', edge: '#ffffff', size: 0.5, radius: 0.18, res: 512 }, STEELES + 7, -58.6, 4, heading(STEELES) + 0.6).translateZ(0.1)
+  model([[cyl(0.07, 0.07, 4.2, 8), '#55728f', [0, 2.1, 0]]], STEELES + 7, -58.6)
+  label('Erindale Station Rd', { w: 4, h: 0.86, bg: '#2f8fe0', edge: '#ffffff', size: 0.5, radius: 0.18, res: 512 }, STEELES + 7, -58.6, 4, heading(STEELES) + 0.6).translateZ(0.1)
 }

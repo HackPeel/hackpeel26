@@ -1,17 +1,18 @@
 import * as THREE from 'three'
-import { LAST_STATION, TRANSFER, stationAt } from '../line.js'
-import { CURB, SEAT, buildBus } from './bus.js'
+import { LAST_STATION, TRANSFER, stationAt, tripAt } from '../line.js'
+import { buildBus } from './bus.js'
 import { SPACING, at, elevation } from './path.js'
 import { SCHOOL, buildRoute } from './route.js'
 import { FOG, HORIZON, buildSky } from './sky.js'
 import { buildTrain } from './train.js'
+import { walkOff, walkOn } from './walk.js'
 import { buildWorld } from './world.js'
 
 const SUN = new THREE.Vector3(52, 62, 26)
 
 // Camera and target offsets from the train at each stop.
 const shots = [
-  { cam: [20, 8, -30], look: [-10, 4.5, 12] },
+  { cam: [19, 12, -29], look: [-15, 4.6, 14] },
   { cam: [23, 11, 23], look: [-24, 6, -9] },
   { cam: [27, 2, 48], look: [-17, 21, -20] },
   { cam: [23, 9, 28], look: [-13, 10, -22] },
@@ -23,9 +24,6 @@ const arrival = {
   cam: at(913, SCHOOL.u + 20, 8, new THREE.Vector3()),
   look: at(957, SCHOOL.u - 8, 5, new THREE.Vector3()),
 }
-// Shares of the last leg spent boarding and driving. The rest is getting off.
-const BOARD = 0.2
-const DRIVE = 0.68
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
@@ -62,9 +60,10 @@ export function createRide(canvas) {
   let slow = 0
   const here = new THREE.Vector3()
   const look = new THREE.Vector3()
-  const seat = new THREE.Vector3()
-  const curb = new THREE.Vector3()
-  const ahead = new THREE.Vector3()
+  const from = new THREE.Vector3()
+  const above = new THREE.Vector3()
+  const eye = new THREE.Vector3()
+  const gaze = new THREE.Vector3()
   const bend = new THREE.Vector3()
   const size = { w: 1, h: 1, fov: 42 }
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
@@ -95,33 +94,45 @@ export function createRide(canvas) {
     look.lerpVectors(shots[i].look, shots[next].look, e).add(here)
   }
 
-  // Board at the terminal, ride in the front seat, get off at the school.
+  // Eye position and a point to look at, for a share t of a walk
+  const stroll = (walk, t) => {
+    walk.at(t, eye, gaze)
+    gaze.multiplyScalar(14).add(eye)
+    bus.group.localToWorld(eye)
+    bus.group.localToWorld(gaze)
+  }
+  // One curve between a and c that bends over b
+  const arc = (a, b, c, k) => camera.position.copy(a).multiplyScalar((1 - k) ** 2).addScaledVector(b, 2 * k * (1 - k)).addScaledVector(c, k * k)
+
+  // Come down to the sidewalk, walk aboard, ride up front, walk off, then step back to see the school.
   const road = (f) => {
-    const on = smoothstep(f, 0, BOARD)
-    const off = smoothstep(f, BOARD + DRIVE, 1)
-    const s = route.distance((f - BOARD) / DRIVE)
-    bus.place(route, s, 1 - smoothstep(f, BOARD * 0.8, BOARD) + smoothstep(f, BOARD + DRIVE, BOARD + DRIVE + 0.02))
-    bus.group.localToWorld(seat.copy(SEAT))
-    bus.group.localToWorld(curb.copy(CURB))
-    // Look ahead through the windshield, turning a little into corners.
-    bus.group.localToWorld(ahead.set(0.1, 1.95, -14))
-    route.point(s + 13, bend).setY(1.95)
-    ahead.lerp(bend, 0.3)
-    // One curve in and one out, each bending through the front door
-    const swing = (k, out) => {
-      const a = (1 - k) ** 2
-      const b = 2 * k * (1 - k)
-      camera.position.copy(out).multiplyScalar(a).addScaledVector(curb, b).addScaledVector(seat, k * k)
+    const { approach, on, drive, off, reveal } = tripAt(f)
+    const doors = 1 - smoothstep(on, 0.86, 1) + smoothstep(off, 0, 0.12)
+    bus.place(route, route.distance(drive), doors)
+    if (approach === 0) return 0
+    here.lerp(bus.group.position, smoothstep(approach, 0, 1))
+    if (approach < 1) {
+      const k = smoothstep(approach, 0, 1)
+      stroll(walkOn, 0)
+      from.copy(camera.position)
+      arc(from, above.copy(eye).setY(8), eye, k)
+      look.lerp(gaze, k)
+      return k
     }
-    if (off > 0) {
-      swing(1 - off, arrival.cam)
-      look.lerpVectors(ahead, arrival.look, off)
-    } else {
-      swing(on, camera.position.clone())
-      look.lerp(ahead, on)
+    if (off === 0) {
+      stroll(walkOn, on)
+      camera.position.copy(eye)
+      // While driving, turn a little into corners.
+      route.point(route.distance(drive) + 13, bend).setY(1.95)
+      look.copy(gaze).lerp(bend, 0.3 * smoothstep(on, 0.8, 1))
+      return 1
     }
-    here.lerp(bus.group.position, on)
-    return on * (1 - off)
+    stroll(walkOff, off)
+    const k = smoothstep(reveal, 0, 1)
+    arc(eye, above.copy(eye).setY(7), arrival.cam, k)
+    route.point(route.length + 13, bend).setY(1.95)
+    look.copy(gaze).lerp(bend, 0.3 * (1 - smoothstep(off, 0, 0.2))).lerp(arrival.look, k)
+    return 1 - k
   }
 
   return {
@@ -133,7 +144,7 @@ export function createRide(canvas) {
       const inside = road(clamp(p - TRANSFER, 0, 1))
       const sway = 1 - inside * 0.94
       camera.position.x += pointer.x * 1.6 * sway
-      camera.position.y = Math.max(camera.position.y - pointer.y * 1.1 * sway, 2)
+      camera.position.y = Math.max(camera.position.y - pointer.y * 1.1 * sway, 1.6)
       lens(smoothstep(inside, 0.5, 1))
       camera.lookAt(look)
       sun.position.copy(SUN).multiplyScalar(1.5).add(here)

@@ -28,8 +28,24 @@ export const MAP_END = stops.at(-1).at
 // Ride position at which the bus trip starts
 export const TRANSFER = stops.length - 2
 
+// The bus trip, in seconds. Boarding and getting off are at walking pace.
+const trip = { approach: 2.6, on: 7.1, drive: 13, off: 2.7, reveal: 2.8 }
+export const TRIP_SECONDS = Object.values(trip).reduce((a, b) => a + b)
+
+// How far through each part of the trip the rider is (0 to 1), from the share of the whole trip
+export function tripAt(f) {
+  let left = f * TRIP_SECONDS
+  return Object.fromEntries(Object.entries(trip).map(([part, seconds]) => {
+    const share = Math.min(Math.max(left / seconds, 0), 1)
+    left -= seconds
+    return [part, share]
+  }))
+}
+
 // Ride position (0 to 5) to map position (0 to 21).
 export function stationAt(p) {
   const i = Math.min(Math.floor(p), stops.length - 2)
-  return stops[i].at + (stops[i + 1].at - stops[i].at) * (p - i)
+  // The bus only leaves once the rider is aboard.
+  const f = i === TRANSFER ? tripAt(p - i).drive : p - i
+  return stops[i].at + (stops[i + 1].at - stops[i].at) * f
 }

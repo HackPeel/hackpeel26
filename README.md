@@ -17,4 +17,4 @@ The page is a ride up the Hazel McCallion Line. Scrolling moves a three.js train
 - `src/scene/`: the 3D world, train, bus, school, sky and camera
 - `src/Skyline.jsx`: the 2D version shown while 3D loads or when WebGL is unavailable
 
-Colours: indigo `#21164f`, marigold `#ffb81f`, coral `#ff6a55` and white. The page's are set at the top of `src/styles.css`. The logo keeps its own cyan.
+Colours: light blues led by `#7fd0ff`, with deep blue `#0b3a66` for text and yellow `#ffb81f` for the bus. The page's are set at the top of `src/styles.css`.

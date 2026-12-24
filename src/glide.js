@@ -2,13 +2,17 @@
 // Sections taller than the screen still scroll normally until their edge.
 const DURATION = 1400
 // Another push part-way through a long glide finishes it in this time.
-const HURRY = 2600
+const HURRY = 5000
 const SLACK = 2
 
 // Quick to leave, soft to land
 const ease = (t) => (1 - (1 - t) ** 3 + t * t * (3 - 2 * t)) / 2
-// Long glides hold a steadier pace
-const steady = (t) => 0.6 * t + 0.4 * t * t * (3 - 2 * t)
+// Long glides hold one pace, with a short ramp at each end
+const RAMP = 0.05
+const steady = (t) => {
+  if (t > 0.5) return 1 - steady(1 - t)
+  return (t < RAMP ? (t * t) / (2 * RAMP) : t - RAMP / 2) / (1 - RAMP)
+}
 
 // `long` gives a duration for gaps that need more time: { [index of the section before]: ms }
 export function installGlide(sections, isStill, long = {}) {
