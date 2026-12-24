@@ -5,6 +5,7 @@ import { crossStreets, stations, stops } from '../line.js'
 import { assemble, blocks, box, buildingMaterial, cyl, glass, grain, instances, matte, painted, profile, random, soft, textPlane, treeCrown } from './kit.js'
 import { LENGTH, SPACING, at, elevation, heading, ribbon } from './path.js'
 import { toonWater } from './water.js'
+import { buildWoodlands } from './woodlands.js'
 
 const D = (station, offset = 0) => station * SPACING + offset
 const V = (d, u, y) => at(d, u, y, new THREE.Vector3())
@@ -50,7 +51,7 @@ export function buildWorld({ lite }) {
   }
 
   // Ground, lake and road
-  const ground = add(new THREE.Mesh(box(1000, 3, 1300), matte('#6fae5c', { roughness: 1, map: grain('30 70 20', [70, 90]) })), { cast: false })
+  const ground = add(new THREE.Mesh(box(1000, 3, 1300), matte('#7abf63', { roughness: 1, map: grain('30 70 20', [70, 90]) })), { cast: false })
   ground.position.set(0, -1.56, -650 + 18)
   const lake = toonWater(SHORE)
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 900), lake)
@@ -67,10 +68,10 @@ export function buildWorld({ lite }) {
   const flat = (y) => () => y
   const strip = (u0, u1, y, color, from = -12, to = LENGTH + 40) =>
     add(new THREE.Mesh(ribbon(from, to, u0, u1, flat(y)), matte(color)), { cast: false })
-  strip(-14, 14, 0.0, '#dddcd6')
-  strip(-10.4, -2.6, 0.04, '#414b59')
-  strip(2.6, 10.4, 0.04, '#414b59')
-  strip(-2.4, 2.4, 0.06, '#aab7c4')
+  strip(-14, 14, 0.0, '#ebe4dc')
+  strip(-10.4, -2.6, 0.04, '#47435c')
+  strip(2.6, 10.4, 0.04, '#47435c')
+  strip(-2.4, 2.4, 0.06, '#bcb5cc')
   // Curbs break at every cross street.
   const curbs = []
   const edges = [-12, ...crossings.flatMap((c) => [c - HALF, c + HALF]), LENGTH + 40]
@@ -93,7 +94,7 @@ export function buildWorld({ lite }) {
   track(-1.7, 1.7, 0.09, '#dfe4ea')
   track(-0.8, -0.66, 0.14, '#5b6472')
   track(0.66, 0.8, 0.14, '#5b6472')
-  const wire = track(-0.03, 0.03, 4.62, '#3b4458')
+  const wire = track(-0.03, 0.03, 4.62, '#443d63')
   wire.castShadow = false
   const slabs = []
   const piers = []
@@ -108,27 +109,27 @@ export function buildWorld({ lite }) {
   const poles = []
   for (let d = 0; d < LENGTH; d += 23) poles.push({ p: V(d + 11.5, 0, elevation(d + 11.5)), r: heading(d) })
   scatter(assemble([
-    [cyl(0.09, 0.12, 5.4, 8), '#3b4458', [-2, 2.7, 0]],
-    [box(2.6, 0.08, 0.08), '#3b4458', [-0.8, 4.95, 0]],
+    [cyl(0.09, 0.12, 5.4, 8), '#443d63', [-2, 2.7, 0]],
+    [box(2.6, 0.08, 0.08), '#443d63', [-0.8, 4.95, 0]],
   ]), paint, poles)
 
   // Platforms with name signs
   const platform = assemble([
     [box(2.2, 0.5, 26), '#e6ecf2', [3, 0.25, 0]],
-    [box(0.24, 0.52, 26), '#00d9ff', [1.98, 0.26, 0]],
-    ...[-5.4, 0, 5.4].map((z) => [cyl(0.08, 0.08, 2.9, 10), '#0b1f3a', [3.75, 1.9, z]]),
+    [box(0.24, 0.52, 26), '#ffb81f', [1.98, 0.26, 0]],
+    ...[-5.4, 0, 5.4].map((z) => [cyl(0.08, 0.08, 2.9, 10), '#21164f', [3.75, 1.9, z]]),
     [soft(2.3, 0.16, 13.4, 0.07), '#ffffff', [3.05, 3.42, 0]],
-    [box(2.34, 0.05, 13.44), '#00d9ff', [3.05, 3.33, 0]],
+    [box(2.34, 0.05, 13.44), '#ffb81f', [3.05, 3.33, 0]],
     [soft(0.5, 0.1, 3, 0.04), '#c08f5f', [3.45, 0.98, 2.6]],
-    [box(0.08, 0.5, 2.6), '#0b1f3a', [3.45, 0.7, 2.6]],
-    [soft(0.6, 1.7, 0.5, 0.06), '#0b1f3a', [3.6, 1.35, -8]],
-    [box(0.62, 0.4, 0.3), '#00d9ff', [3.58, 1.75, -8]],
+    [box(0.08, 0.5, 2.6), '#21164f', [3.45, 0.7, 2.6]],
+    [soft(0.6, 1.7, 0.5, 0.06), '#21164f', [3.6, 1.35, -8]],
+    [box(0.62, 0.4, 0.3), '#ffb81f', [3.58, 1.75, -8]],
   ])
   const screens = assemble([-2.7, 2.7].map((z) => [box(0.05, 1.9, 4.6), '#fff', [3.8, 1.75, z]]))
   scatter(screens, matte('#bfe9f7', { transparent: true, opacity: 0.38, roughness: 0.05 }), stations.map((_, i) => ({ p: V(D(i), 0, elevation(D(i))), r: heading(D(i)) })))
   scatter(platform, paint, stations.map((_, i) => ({ p: V(D(i), 0, elevation(D(i))), r: heading(D(i)) })))
   stations.forEach((name, i) => {
-    const options = { w: 5.2, h: 0.95, bg: '#0b1f3a', size: 0.52, radius: 0.12 }
+    const options = { w: 5.2, h: 0.95, bg: '#21164f', size: 0.52, radius: 0.12 }
     const y = elevation(D(i)) + 4.1
     label(name, options, D(i, -6.6), 3.1, y, heading(D(i)))
     label(name, options, D(i, 6.6), 3.1, y, heading(D(i)) + Math.PI)
@@ -143,8 +144,8 @@ export function buildWorld({ lite }) {
     for (const u of open ? [-12] : [-12, 12]) lamps.push({ p: V(d, u, 0), r: heading(d) + (u > 0 ? Math.PI : 0) })
   }
   scatter(assemble([
-    [cyl(0.07, 0.1, 5.2, 6), '#46506a', [0, 2.6, 0]],
-    [box(1.6, 0.08, 0.1), '#46506a', [0.8, 5.2, 0]],
+    [cyl(0.07, 0.1, 5.2, 6), '#4b4470', [0, 2.6, 0]],
+    [box(1.6, 0.08, 0.1), '#4b4470', [0.8, 5.2, 0]],
   ]), paint, lamps)
   scatter(box(0.6, 0.12, 0.26).translate(1.4, 5.1, 0), matte('#ffffff'), lamps, { cast: false, receive: false })
 
@@ -157,8 +158,8 @@ export function buildWorld({ lite }) {
     [D(9, -10), D(9, 80), -58, -14],
     [D(7.3), D(8.35), -48, -14],
     [D(14, -20), D(14, 60), -48, -14],
-    [D(16, -22), D(16, 17), -48, -14],
     [D(18, -26), D(18, 34), -46, -14],
+    [898, 1040, -175, -69],
   ]
   const taken = []
   const blocked = (d, u, ru, rd = ru) =>
@@ -181,9 +182,9 @@ export function buildWorld({ lite }) {
   const awnings = []
   const storeSigns = new Map()
   const brick = ['#a4553f', '#8e4a3a', '#b76a4b', '#c58a62', '#7b4338', '#d0a27a', '#9c6b52']
-  const cream = ['#ffffff', '#e8eef4', '#d3dfea', '#bcd0e2', '#f4f1ea', '#a9c4db']
-  const tower = ['#ffffff', '#eef3f8', '#d6e2ee', '#b9cfe4', '#7fa8cc', '#c9d6e2', '#f4f1ea']
-  const shed = ['#ffffff', '#e3edf6', '#c6d8e8', '#eef3f8']
+  const cream = ['#ffffff', '#f3eef8', '#f2d9c4', '#e6dcf0', '#fff3e2', '#d9cdea']
+  const tower = ['#ffffff', '#f6f2fb', '#e3dcf2', '#cfc6ea', '#beb4e6', '#dcd3ea', '#fff3e2']
+  const shed = ['#ffffff', '#efe9f8', '#d5cbe8', '#f6f2fb']
   const zone = (s) =>
     s < 4.4 ? { h: [2.4, 4], w: [3.6, 5.6], gap: 7.5, c: cream, roof: true, rows: 3 }
       : s < 6.6 ? { h: [5, 17], w: [6, 9], gap: 11, c: cream, rows: 3 }
@@ -218,7 +219,7 @@ export function buildWorld({ lite }) {
         const c = pick(z.c)
         const r = heading(d)
         buildings.push({ p: V(d, u, 0), s: [w, h, l], r, c })
-        if (z.roof) roofs.push({ p: V(d, u, h), s: [w * 0.8, 1.7, l * 0.8], r, c: pick(['#24405f', '#3a5877', '#4d6780']) })
+        if (z.roof) roofs.push({ p: V(d, u, h), s: [w * 0.8, 1.7, l * 0.8], r, c: pick(['#c4523c', '#3b2f73', '#dd7659']) })
         else dress(d, u, w, l, h, r, c)
         d += Math.max(z.gap * range(0.85, 1.2), l + 1.5)
       }
@@ -253,7 +254,7 @@ export function buildWorld({ lite }) {
     } else if (shape === 'stepped') {
       const low = Math.round(storeys * 0.55)
       block(0, 0, w, l, low)
-      top = block(-w * 0.1, -l * 0.08, w * 0.76, l * 0.72, storeys - low, pick(['#ffffff', '#d6e2ee', wall]), low * 1.15 + 0.5)
+      top = block(-w * 0.1, -l * 0.08, w * 0.76, l * 0.72, storeys - low, pick(['#ffffff', '#e3dcf2', wall]), low * 1.15 + 0.5)
       balconies(w / 2 + 0.5, 0, low, l * 0.4)
     } else if (shape === 'split') {
       // Two halves in different materials
@@ -266,7 +267,7 @@ export function buildWorld({ lite }) {
       for (const z of [-1, 1]) block(w * 0.25, z * l * 0.35, w * 0.5, l * 0.3, storeys)
     } else {
       top = block(0, 0, w, l, storeys)
-      awnings.push({ p: part(d, u, r, w / 2 + 0.5, 2, 0), s: [1, 1, 0.5], r, c: pick(['#0b1f3a', '#1668b8', '#2f5f86']) })
+      awnings.push({ p: part(d, u, r, w / 2 + 0.5, 2, 0), s: [1, 1, 0.5], r, c: pick(['#21164f', '#5a41c9', '#5a4b94']) })
     }
     plant.push({ p: part(d, u, r, -w * 0.15, top, shape === 'split' ? -l * 0.25 : 0), s: [w * 0.3, 1.2, l * 0.2], r })
   }
@@ -277,8 +278,8 @@ export function buildWorld({ lite }) {
     const w = 7
     const h = 2.3 + storeys * 1.15
     buildings.push({ p: V(d, u, 0), s: [w, h, l], r, c: wall })
-    cornices.push({ p: V(d, u, h), s: [w + 0.4, 0.35, l + 0.1], r, c: pick(['#ffffff', '#efe9df', '#0b1f3a']) })
-    awnings.push({ p: part(d, u, r, w / 2 + 0.55, 1.75, 0), s: [1, 1, l / 5.4], r, c: pick(['#00c4ea', '#0b1f3a', '#1668b8', '#ffffff', '#a4553f']) })
+    cornices.push({ p: V(d, u, h), s: [w + 0.4, 0.35, l + 0.1], r, c: pick(['#ffffff', '#efe9df', '#21164f']) })
+    awnings.push({ p: part(d, u, r, w / 2 + 0.55, 1.75, 0), s: [1, 1, l / 5.4], r, c: pick(['#ff6a55', '#21164f', '#5a41c9', '#ffffff', '#a4553f']) })
     if (!storeSigns.has(name)) storeSigns.set(name, [])
     storeSigns.get(name).push({ p: part(d, u, r, w / 2 + 0.08, 2.62, 0), r: r + Math.PI / 2 })
     claim(d, u, w / 2 + 0.4, l / 2)
@@ -314,7 +315,7 @@ export function buildWorld({ lite }) {
   // Setbacks, podiums and rooftop plant
   function dress(d, u, w, l, h, r, c) {
     if (h > 22) {
-      buildings.push({ p: V(d, u, 0), s: [w + 2.6, 4.6, l + 2.6], r, c: '#e8eef4' })
+      buildings.push({ p: V(d, u, 0), s: [w + 2.6, 4.6, l + 2.6], r, c: '#f3eef8' })
       if (rand() < 0.6) buildings.push({ p: V(d, u, h), s: [w * 0.72, range(3, 8), l * 0.72], r, c })
       if (rand() < 0.3) masts.push({ p: V(d, u, h), r })
     }
@@ -322,10 +323,10 @@ export function buildWorld({ lite }) {
   }
   // City Centre: a tight cluster behind Square One.
   for (const [o, u, w, h, c] of [
-    [22, -66, 9, 62, '#d6e2ee'], [50, -76, 9, 70, '#ffffff'], [0, -72, 10, 46, '#b9cfe4'],
-    [59.5, -68, 8, 48, '#eef3f8'], [82, -30, 10, 52, '#7fa8cc'], [84, -48, 9, 64, '#ffffff'], [30, -84, 11, 58, '#7fa8cc'],
-    [104, -24, 9, 44, '#d6e2ee'], [98, -62, 11, 74, '#b9cfe4'], [-6, -86, 10, 52, '#ffffff'], [57, -92, 11, 66, '#c9d6e2'],
-    [118, -42, 11, 60, '#eef3f8'], [112, -80, 12, 68, '#d6e2ee'],
+    [22, -66, 9, 62, '#e3dcf2'], [50, -76, 9, 70, '#ffffff'], [0, -72, 10, 46, '#cfc6ea'],
+    [59.5, -68, 8, 48, '#f6f2fb'], [82, -30, 10, 52, '#beb4e6'], [84, -48, 9, 64, '#ffffff'], [30, -84, 11, 58, '#beb4e6'],
+    [104, -24, 9, 44, '#e3dcf2'], [98, -62, 11, 74, '#cfc6ea'], [-6, -86, 10, 52, '#ffffff'], [57, -92, 11, 66, '#dcd3ea'],
+    [118, -42, 11, 60, '#f6f2fb'], [112, -80, 12, 68, '#e3dcf2'],
   ]) {
     const r = heading(D(9, o))
     buildings.push({ p: V(D(9, o), u, 0), s: [w, h, w], r, c })
@@ -340,10 +341,12 @@ export function buildWorld({ lite }) {
 
   // Trees
   const trees = []
-  const leaf = ['#5fa84f', '#4b9650', '#7dba58', '#6aa65a']
+  // Mostly green, with a few trees in May blossom
+  const leaf = ['#5fa84f', '#4b9650', '#7dba58', '#6aa65a', '#5fa84f', '#4b9650', '#7dba58', '#6aa65a', '#ffa9b4']
   const tree = (d, u, s = range(0.8, 1.4)) => !onCrossing(d, 1) && trees.push({ p: V(d, u, 0), s: [s, s, s], r: rand() * 6, c: pick(leaf) })
   for (let d = 24; d < LENGTH + 30; d += lite ? 15 : 7.5) {
-    tree(d, -13.2, range(0.7, 1))
+    // The bus bay takes the west sidewalk at Brampton Gateway.
+    if (d < 806 || d > 852) tree(d, -13.2, range(0.7, 1))
     if (rand() < 0.6) tree(d, range(26, 34))
   }
   for (let i = 0; i < 44; i++) tree(range(-9, 24), pick([-1, 1]) * range(17, 60))
@@ -353,35 +356,35 @@ export function buildWorld({ lite }) {
   scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745'), trees)
 
   neighbourhoods()
-  scatter(unit, matte('#aebccb'), plant)
+  scatter(unit, matte('#c4bbd4'), plant)
   scatter(unit, matte('#ffffff'), cornices)
   scatter(unit, matte('#eef2f6'), ledges)
   scatter(unit, matte('#9fc6dd', { roughness: 0.15 }), rails, { cast: false })
   scatter(assemble([-2.25, -1.35, -0.45, 0.45, 1.35, 2.25].map((z, i) => [
-    box(1.3, 0.1, 0.9), i % 2 ? '#ffffff' : '#c9d6e2', [0, 0, z], [0, 0, -0.35],
+    box(1.3, 0.1, 0.9), i % 2 ? '#ffffff' : '#dcd3ea', [0, 0, z], [0, 0, -0.35],
   ])), paint, awnings)
   storeSigns.forEach((spots, name) => {
-    const plate = textPlane(name, { w: 4.4, h: 0.72, bg: '#0b1f3a', size: 0.62, radius: 0.15, res: 512, font: '#px "Dela Gothic One"' })
+    const plate = textPlane(name, { w: 4.4, h: 0.72, bg: '#21164f', size: 0.62, radius: 0.15, res: 512, font: '#px "Dela Gothic One"' })
     scatter(plate.geometry, plate.material, spots, { cast: false, receive: false })
   })
   portCredit()
   cooksville()
   cityCentre()
   courtneypark()
-  sponsorPlaza()
   bramptonGateway()
+  buildWoodlands({ V, add, model, label, scatter, strip, paint, leaf, lite })
   traffic()
 
   function intersections() {
     const r = (d) => heading(d)
     const spots = crossings.map((d) => ({ p: V(d, 0, 0), r: r(d) }))
     // Sidewalk, asphalt and side streets
-    scatter(box(400, 0.03, HALF * 2 + 4).translate(0, 0, 0), matte('#dddcd6'), spots, { cast: false })
-    scatter(box(400, 0.03, HALF * 2).translate(0, 0.058, 0), matte('#414b59'), spots, { cast: false })
+    scatter(box(400, 0.03, HALF * 2 + 4).translate(0, 0, 0), matte('#ebe4dc'), spots, { cast: false })
+    scatter(box(400, 0.03, HALF * 2).translate(0, 0.058, 0), matte('#47435c'), spots, { cast: false })
     for (const k of SIDE_STREETS) {
       for (const side of [-1, 1]) {
         for (const [a, b] of k === 64 ? [[2, D(6.4)], [D(11), LENGTH + 60]] : [[2, LENGTH + 60]]) {
-          strip(side * k - 3, side * k + 3, 0.05, '#4a5462', a, b)
+          strip(side * k - 3, side * k + 3, 0.05, '#524d68', a, b)
         }
       }
     }
@@ -413,17 +416,17 @@ export function buildWorld({ lite }) {
       corners.push({ i, p: V(d - HALF - 1.4, -13, 0), r: r(d) })
       if (!inShot) corners.push({ i, p: V(d + HALF + 1.4, 13, 0), r: r(d) })
     })
-    const dark = '#0b1f3a'
+    const dark = '#21164f'
     const head = (x, y, z, turn) => [
       [soft(0.62, 1.7, 0.42, 0.1), dark, [x, y, z]],
       ...[0.5, 0, -0.5].map((o, k) => [
-        cyl(0.18, 0.18, 0.06, 14), turn ? ['#ff4d4d', '#33445e', '#33445e'][k] : ['#33445e', '#33445e', '#38e08a'][k],
+        cyl(0.18, 0.18, 0.06, 14), turn ? ['#ff4d4d', '#3d3466', '#3d3466'][k] : ['#3d3466', '#3d3466', '#38e08a'][k],
         turn ? [x + 0.33, y + o, z] : [x, y + o, z + 0.23], turn ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0],
       ]),
     ]
     scatter(assemble([
-      [cyl(0.13, 0.19, 6.4, 10), '#5b6b80', [0, 3.2, 0]],
-      [box(8, 0.16, 0.16), '#5b6b80', [3.9, 6.1, 0]],
+      [cyl(0.13, 0.19, 6.4, 10), '#5d5680', [0, 3.2, 0]],
+      [box(8, 0.16, 0.16), '#5d5680', [3.9, 6.1, 0]],
       ...head(3.4, 5.6, 0.1),
       ...head(7.2, 5.6, 0.1),
       ...head(0.1, 3.7, 0, true),
@@ -431,7 +434,7 @@ export function buildWorld({ lite }) {
     ]), paint, masts)
 
     // Street name blades: on the signal arm and on corner posts
-    const blade = { h: 0.86, bg: '#1668b8', edge: '#ffffff', size: 0.56, radius: 0.18, res: 512 }
+    const blade = { h: 0.86, bg: '#5a41c9', edge: '#ffffff', size: 0.56, radius: 0.18, res: 512 }
     const faces = (p, turn) => [0, Math.PI].map((flip) => {
       const o = new THREE.Vector3(0, 0, 0.09).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn + flip)
       return { p: p.clone().add(o), r: turn + flip }
@@ -512,7 +515,7 @@ export function buildWorld({ lite }) {
           } else {
             const h = range(2.6, 4.2)
             homes.push({ p: V(d, u, 0), s: [w, h, l], r, c: pick(cream) })
-            caps.push({ p: V(d, u, h), s: [w * 0.8, 1.9, l * 0.8], r, c: pick(['#24405f', '#3a5877', '#4d6780', '#5f7f9f']) })
+            caps.push({ p: V(d, u, h), s: [w * 0.8, 1.9, l * 0.8], r, c: pick(['#c4523c', '#3b2f73', '#dd7659', '#6a5aa8']) })
             if (rand() < 0.22) pools.push({ p: V(d, u + side * (w / 2 + 2.2), 0), s: [2, 1, 3], r })
             if (rand() < 0.5) green.push([d + l / 2 + 1.2, u + range(-2, 2)])
           }
@@ -527,7 +530,7 @@ export function buildWorld({ lite }) {
     scatter(unit, facade, buildings)
     scatter(new THREE.ConeGeometry(0.8, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), matte('#ffffff'), caps, quiet)
     scatter(box(1.2, 0.06, 1.15), matte('#ffffff'), pools, quiet)
-    scatter(box(1, 0.1, 1), matte('#00c4ea', { roughness: 0.2 }), pools, quiet)
+    scatter(box(1, 0.1, 1), matte('#35d8f8', { roughness: 0.2 }), pools, quiet)
 
     const chalk = '#ffffff'
     scatter(assemble([
@@ -548,7 +551,7 @@ export function buildWorld({ lite }) {
       [cyl(1, 1, 0.13, 36).scale(6, 1, 4.4), '#92edff', [1, 0.025, -0.6]],
     ]), paint, ponds, quiet)
     scatter(assemble([
-      [box(24, 0.06, 21), '#4a5462', [0, 0.02, 0]],
+      [box(24, 0.06, 21), '#524d68', [0, 0.02, 0]],
       ...[-7, 0, 7].flatMap((z) => Array.from({ length: 9 }, (_, k) => [box(0.12, 0.02, 4), chalk, [k * 2.6 - 10.4, 0.06, z]])),
     ]), paint, lots, quiet)
     lots.forEach(({ p, r }) => {
@@ -563,49 +566,29 @@ export function buildWorld({ lite }) {
     // Lakeside park, then bushes and a treeline that closes the horizon
     for (let i = 0; i < 60; i++) green.push([range(-10, 1), pick([-1, 1]) * range(34, 190)])
     for (const [d, u] of [[-9, -20], [-4, -27], [3, -19], [9, -25], [-10, -33], [14, -20], [-8, 19], [-3, 27], [-10, 31]]) green.push([d, u])
-    const plants = green.filter(([d]) => !onCrossing(d, 0.5))
+    const plants = green.filter(([d, u]) => !onCrossing(d, 0.5) && !SIDE_STREETS.some((k) => Math.abs(Math.abs(u) - k) < 4.5))
       .map(([d, u]) => ({ p: V(d, u, 0), s: Array(3).fill(range(0.8, 1.5)), r: rand() * 6, c: pick(leaf) }))
     scatter(treeCrown(5, true), foliage, plants, quiet)
     scatter(cyl(0.14, 0.2, 1.5, 5).translate(0, 0.75, 0), matte('#7a5745'), plants, quiet)
     const woods = []
-    for (let d = -8; d < LENGTH + 150; d += lite ? 14 : 8) {
-      for (const side of [-1, 1]) for (const u of [206, 222]) woods.push({ p: V(d, side * (u + range(-5, 5)), -1), s: [range(8, 12), range(5, 9), range(7, 11)], c: pick(leaf) })
+    for (let d = -8; d < LENGTH + 210; d += lite ? 14 : 8) {
+      for (const side of [-1, 1]) for (const u of [206, 222]) woods.push({ p: V(d, side * (u + range(-5, 5)), -1), s: [range(8, 12), range(5, 9), range(7, 11)], c: pick(leaf.slice(0, 4)) })
     }
     for (let x = -200; x <= 200; x += 9) {
-      for (const d of [118, 134]) woods.push({ p: V(LENGTH + d, x, -1), s: [range(8, 12), range(5, 10), range(7, 11)], c: pick(leaf) })
+      // West of here the treeline sits behind the school.
+      for (const d of x > -30 ? [118, 134] : [196, 212]) woods.push({ p: V(LENGTH + d, x, -1), s: [range(8, 12), range(5, 10), range(7, 11)], c: pick(leaf) })
     }
     scatter(new THREE.IcosahedronGeometry(1, 2), matte('#ffffff', { roughness: 1 }), woods, quiet)
-  }
-
-  // Ray Lawson: billboards that carry the sponsors' names
-  function sponsorPlaza() {
-    model([[box(26, 0.12, 36), '#dde5ec', [0, 0, 0]], [box(26.4, 0.08, 36.4), '#00d9ff', [0, 0, 0]]], D(16, -3), -30)
-    const size = 5
-    const boards = [[-16, -26, 8.6, 1.25], [-2, -28, 9.6, 1.05], [12, -26, 8.6, 0.85]]
-    boards.forEach(([o, u, y, turn], i) => {
-      const d = D(16, o)
-      const r = heading(d) + turn
-      const names = lastEventSponsors.slice(i * size, i * size + size).map((n) => n.replace('McMaster University Faculty of Engineering', 'McMaster Engineering').replace('The Woodlands Secondary School', 'The Woodlands SS'))
-      const face = label(names.join('\n'), { w: 11, h: 7, bg: i === 1 ? '#00d9ff' : '#0b1f3a', fg: i === 1 ? '#0b1f3a' : '#ffffff', size: 0.115, radius: 0.03, font: '#px "Dela Gothic One"' }, d, u, y, r)
-      const frame = add(new THREE.Mesh(assemble([
-        [soft(11.7, 7.7, 0.5, 0.2), '#ffffff', [0, 0, -0.3]],
-        ...[-3.6, 3.6].map((x) => [box(0.45, y, 0.45), '#46586f', [x, -y / 2 - 1, -0.7]]),
-        [box(10, 0.12, 0.9), '#46586f', [0, -4.05, 0.25]],
-        ...[-3.5, 0, 3.5].map((x) => [soft(0.6, 0.3, 0.4, 0.08), '#ffffff', [x, -3.85, 0.6]]),
-      ]), paint))
-      frame.position.copy(face.position)
-      frame.rotation.y = r
-    })
   }
 
   function portCredit() {
     const lighthouse = [
       [cyl(3.4, 3.8, 1.2, 8), '#a9b0b8', [0, -0.2, 0]],
       [cyl(1.25, 2.1, 8, 4), '#ffffff', [0, 4.4, 0], [0, Math.PI / 4, 0]],
-      [box(2.7, 0.3, 2.7), '#12407a', [0, 8.5, 0]],
+      [box(2.7, 0.3, 2.7), '#ff6a55', [0, 8.5, 0]],
       [cyl(0.8, 0.8, 1.5, 8), '#bfeeff', [0, 9.4, 0]],
-      [cyl(0.1, 1.25, 1, 8), '#12407a', [0, 10.6, 0]],
-      [box(0.9, 1.6, 0.2), '#12407a', [0, 1.2, -1.75]],
+      [cyl(0.1, 1.25, 1, 8), '#ff6a55', [0, 10.6, 0]],
+      [box(0.9, 1.6, 0.2), '#ff6a55', [0, 1.2, -1.75]],
     ]
     model(lighthouse, -26, -12, -0.6)
     model([[box(3, 0.7, 26), '#b98b62', [0, 0, 0]], [box(12, 0.7, 2.6), '#b98b62', [6, 0, 12]]], -28, -17, -0.7)
@@ -616,14 +599,14 @@ export function buildWorld({ lite }) {
       return assemble([
         [new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(2.5, 0.9, 0.85), '#ffffff', [0, 0.6, 0]],
         [box(4.4, 0.1, 1.3), '#c98f5c', [0, 0.6, 0]],
-        [cyl(0.05, 0.05, 6.4, 6), '#46506a', [0, 3.6, 0]],
+        [cyl(0.05, 0.05, 6.4, 6), '#4b4470', [0, 3.6, 0]],
         [new THREE.ExtrudeGeometry(s, e), color, [0.12, 1.1, 0]],
         [new THREE.ExtrudeGeometry(jib, e), '#ffffff', [0, 1.1, 0]],
       ])
     }
     const boats = [
-      [-118, 14, '#00c4ea', 1.2], [-62, -20, '#00d9ff', 1.4], [-140, 44, '#1668b8', 1.3],
-      [-96, -46, '#ffffff', 1.6], [-54, -40, '#0b1f3a', 1.2], [-74, -58, '#ffffff', 1.3],
+      [-118, 14, '#ff6a55', 1.2], [-62, -20, '#ffb81f', 1.4], [-140, 44, '#5a41c9', 1.3],
+      [-96, -46, '#ffffff', 1.6], [-54, -40, '#21164f', 1.2], [-74, -58, '#ffffff', 1.3],
     ]
     boats.forEach(([d, u, c, s], i) => {
       const mesh = add(new THREE.Mesh(sail(c), paint))
@@ -661,10 +644,10 @@ export function buildWorld({ lite }) {
       ...[-60, -44, -28, -14, 14, 28, 44, 60].map((x) => [box(1.6, 6.4, 4), '#aab4c1', [x, 3.2, 0]]),
     ], d0, 0)
     const coach = (loco) => assemble([
-      [soft(8.6, 3, 2.3, 0.3), loco ? '#0b1f3a' : '#ffffff', [0, 1.9, 0]],
-      [box(8.62, 0.8, 2.34), '#1668b8', [0, 0.85, 0]],
-      [box(7.4, 0.55, 2.36), '#22364a', [0, 1.75, 0]],
-      ...(loco ? [] : [[box(5.4, 0.55, 2.36), '#22364a', [0, 2.75, 0]]]),
+      [soft(8.6, 3, 2.3, 0.3), loco ? '#21164f' : '#ffffff', [0, 1.9, 0]],
+      [box(8.62, 0.8, 2.34), '#5a41c9', [0, 0.85, 0]],
+      [box(7.4, 0.55, 2.36), '#2b2350', [0, 1.75, 0]],
+      ...(loco ? [] : [[box(5.4, 0.55, 2.36), '#2b2350', [0, 2.75, 0]]]),
       [box(7.4, 0.4, 1.6), '#2d3546', [0, 0.25, 0]],
     ])
     const go = new THREE.Group()
@@ -683,10 +666,10 @@ export function buildWorld({ lite }) {
     // Planters and café umbrellas on the sidewalk
     const spots = [-11, -5, 1, 7].map((o) => ({ p: V(D(5, o), -13.1, 0), r: 0 }))
     scatter(assemble([
-      [cyl(0.05, 0.05, 2, 6), '#46506a', [0, 1, 0]],
-      [new THREE.ConeGeometry(1.1, 0.5, 8), '#00c4ea', [0, 2.1, 0]],
+      [cyl(0.05, 0.05, 2, 6), '#4b4470', [0, 1, 0]],
+      [new THREE.ConeGeometry(1.1, 0.5, 8), '#ff6a55', [0, 2.1, 0]],
       [cyl(0.5, 0.5, 0.06, 12), '#ffffff', [0, 0.75, 0]],
-      ...[-0.8, 0.8].map((z) => [soft(0.4, 0.45, 0.4, 0.06), '#0b1f3a', [0, 0.23, z]]),
+      ...[-0.8, 0.8].map((z) => [soft(0.4, 0.45, 0.4, 0.06), '#21164f', [0, 0.23, z]]),
     ]), paint, spots)
   }
 
@@ -727,44 +710,44 @@ export function buildWorld({ lite }) {
     // Square One
     const d = D(9, 45)
     model([
-      [box(20, 4.6, 34), '#eef3f8', [0, 2.3, 0]],
+      [box(20, 4.6, 34), '#f6f2fb', [0, 2.3, 0]],
       [box(13, 7, 13), '#ffffff', [0, 3.5, 7]],
-      [box(20.3, 0.5, 34.3), '#0b1f3a', [0, 4.6, 0]],
+      [box(20.3, 0.5, 34.3), '#21164f', [0, 4.6, 0]],
       [cyl(3.4, 3.4, 7.6, 24), '#9ed8ee', [9.6, 3.8, 0]],
       [cyl(3.7, 3.7, 0.4, 24), '#ffffff', [9.6, 7.7, 0]],
-      ...[-13, -8, 8, 13].map((z) => [box(0.2, 2.2, 3.6), '#34506e', [10.02, 1.6, z]]),
+      ...[-13, -8, 8, 13].map((z) => [box(0.2, 2.2, 3.6), '#3b2f73', [10.02, 1.6, z]]),
     ], d, -29)
-    const sign = label('Square One', { w: 12, h: 2.3, size: 0.9, fg: '#ffffff', bg: '#0b1f3a', radius: 0.1 }, D(9, 42), -21, 15, heading(d) + Math.PI / 6)
-    sign.add(new THREE.Mesh(assemble([-4.6, 4.6].map((x) => [box(0.4, 10, 0.4), '#46506a', [x, -5, -0.3]])), paint))
+    const sign = label('Square One', { w: 12, h: 2.3, size: 0.9, fg: '#ffffff', bg: '#21164f', radius: 0.1 }, D(9, 42), -21, 15, heading(d) + Math.PI / 6)
+    sign.add(new THREE.Mesh(assemble([-4.6, 4.6].map((x) => [box(0.4, 10, 0.4), '#4b4470', [x, -5, -0.3]])), paint))
 
     // Civic Centre clock tower
     model([
       [box(5, 21, 5), '#e4dccd', [0, 10.5, 0]],
       [box(5.4, 0.6, 5.4), '#c9bda8', [0, 21, 0]],
-      [cyl(0.1, 3.7, 3.4, 4), '#2f5f86', [0, 23, 0], [0, Math.PI / 4, 0]],
+      [cyl(0.1, 3.7, 3.4, 4), '#5a4b94', [0, 23, 0], [0, Math.PI / 4, 0]],
       [cyl(1.6, 1.6, 0.2, 24), '#ffffff', [2.55, 17.6, 0], [0, 0, Math.PI / 2]],
       [cyl(1.6, 1.6, 0.2, 24), '#ffffff', [0, 17.6, 2.55], [Math.PI / 2, 0, 0]],
-      [box(0.1, 1.2, 0.18), '#0b1f3a', [2.7, 18, 0]],
-      [box(0.1, 0.18, 0.9), '#0b1f3a', [2.7, 17.6, -0.4]],
-      [box(1.2, 0.18, 0.1), '#0b1f3a', [0.4, 17.6, 2.7]],
-      [box(0.18, 1.2, 0.1), '#0b1f3a', [0, 18, 2.7]],
+      [box(0.1, 1.2, 0.18), '#21164f', [2.7, 18, 0]],
+      [box(0.1, 0.18, 0.9), '#21164f', [2.7, 17.6, -0.4]],
+      [box(1.2, 0.18, 0.1), '#21164f', [0.4, 17.6, 2.7]],
+      [box(0.18, 1.2, 0.1), '#21164f', [0, 18, 2.7]],
     ], D(9, 78), -19)
   }
 
   function courtneypark() {
-    const sheds = [[-8, -30, 24, '#ffffff', '#1668b8'], [42, -29, 22, '#e3edf6', '#0b1f3a']]
+    const sheds = [[-8, -30, 24, '#ffffff', '#5a41c9'], [42, -29, 22, '#efe9f8', '#21164f']]
     sheds.forEach(([o, u, w, c, band]) => {
       model([
         [box(w, 6, 22), c, [0, 3, 0]],
         [box(w + 0.2, 0.9, 22.2), band, [0, 5.2, 0]],
-        ...[-8, -4, 0, 4, 8].map((z) => [box(0.2, 2.6, 2.4), '#5c6b82', [w / 2 + 0.05, 1.5, z]]),
+        ...[-8, -4, 0, 4, 8].map((z) => [box(0.2, 2.6, 2.4), '#5d5680', [w / 2 + 0.05, 1.5, z]]),
         ...[-6, 0, 6].map((x) => [box(2, 0.8, 2), '#b7c2cf', [x, 6.4, 4]]),
       ], D(14, o), u)
     })
     const truck = assemble([
       [box(2.2, 2.5, 6.4), '#ffffff', [0, 1.9, 0.8]],
-      [box(2.24, 0.5, 6.44), '#0b1f3a', [0, 1.3, 0.8]],
-      [box(2, 1.9, 1.8), '#1668b8', [0, 1.4, -3.5]],
+      [box(2.24, 0.5, 6.44), '#21164f', [0, 1.3, 0.8]],
+      [box(2, 1.9, 1.8), '#5a41c9', [0, 1.4, -3.5]],
       [box(1.9, 0.5, 8.4), '#28324a', [0, 0.45, 0]],
     ])
     const parked = [-14, -6, 36, 45].map((o) => ({ p: V(D(14, o), -15.2 - (o > 10 ? 0.5 : 0), 0), r: Math.PI / 2 + heading(D(14)) }))
@@ -776,10 +759,10 @@ export function buildWorld({ lite }) {
       [cyl(0.25, 0.95, 3, 14), '#ffffff', [0, 0.15, 6], [Math.PI / 2, 0, 0]],
       [box(13, 0.16, 1.9), '#dfe7f2', [0, -0.3, 0.4]],
       [box(5, 0.14, 1.1), '#dfe7f2', [0, 0.35, 6.4]],
-      [box(0.18, 2.6, 1.6), '#0b1f3a', [0, 1.7, 6.5], [0.35, 0, 0]],
-      [cyl(0.42, 0.42, 1.5, 10), '#1668b8', [-3, -0.85, 0], [Math.PI / 2, 0, 0]],
-      [cyl(0.42, 0.42, 1.5, 10), '#1668b8', [3, -0.85, 0], [Math.PI / 2, 0, 0]],
-      [box(1.94, 0.18, 8), '#33507a', [0, 0.25, -0.4]],
+      [box(0.18, 2.6, 1.6), '#21164f', [0, 1.7, 6.5], [0.35, 0, 0]],
+      [cyl(0.42, 0.42, 1.5, 10), '#5a41c9', [-3, -0.85, 0], [Math.PI / 2, 0, 0]],
+      [cyl(0.42, 0.42, 1.5, 10), '#5a41c9', [3, -0.85, 0], [Math.PI / 2, 0, 0]],
+      [box(1.94, 0.18, 8), '#3b2f73', [0, 0.25, -0.4]],
     ])
     // Final approach to Pearson, just east of the line
     for (let i = 0; i < 3; i++) {
@@ -796,26 +779,46 @@ export function buildWorld({ lite }) {
     }
   }
 
+  // Brampton Gateway: the terminal carries the sponsors' names, and the bus leaves from its bay
   function bramptonGateway() {
+    const d = D(18, 3)
+    const r = heading(d)
+    strip(-19, -12.4, 0.075, '#524d68', 810, 851)
     model([
       [box(13, 5, 30), '#ffffff', [0, 2.5, 0]],
-      [box(20, 0.5, 34), '#00d9ff', [2.5, 6, 0]],
-      [box(5, 11, 5), '#0b1f3a', [-1, 5.5, 9]],
-      ...[-13, -4, 5, 14].map((z) => [cyl(0.2, 0.2, 6, 8), '#3b4458', [11.3, 3, z]]),
-    ], D(18, 3), -30)
+      [box(20, 0.5, 34), '#ffb81f', [2.5, 6, 0]],
+      [box(20.1, 0.14, 34.1), '#21164f', [2.5, 5.72, 0]],
+      ...[-13, -4, 5, 14].map((z) => [cyl(0.2, 0.2, 6, 8), '#443d63', [9.8, 3, z]]),
+      ...[-9, 0, 9].map((z) => [soft(0.6, 0.5, 3, 0.08), '#ff6a55', [8, 0.5, z]]),
+    ], d, -30)
     const front = add(new THREE.Mesh(box(0.2, 3, 27), pane))
-    front.position.copy(V(D(18, 3), -23.4, 2.2))
-    front.rotation.y = heading(D(18, 3))
-    label('Brampton Gateway Terminal', { w: 13, h: 1.3, size: 0.8, bg: '#0b1f3a', radius: 0.1 }, D(18, 3), -17.3, 6.9, heading(D(18)) + Math.PI / 2)
-    const bus = (c) => [
-      [soft(2.2, 2.5, 8, 0.22), c, [0, 1.7, 0]],
-      [box(2.24, 0.95, 7.2), '#22364a', [0, 2.1, 0]],
-      [box(2, 0.95, 0.1), '#22364a', [0, 2.1, -4.02]],
-      [box(2.24, 0.18, 7.6), c === '#ffffff' ? '#00d9ff' : '#ffffff', [0, 1.1, 0]],
-      ...[-2.6, 2.6].map((z) => [cyl(0.5, 0.5, 2.3, 12), '#1c2335', [0, 0.5, z], [0, 0, Math.PI / 2]]),
-    ]
-    for (const [o, u, c] of [[-10, -15.4, '#1668b8'], [2, -15.4, '#ffffff'], [15, -15.4, '#00c4ea']]) model(bus(c), D(18, o), u)
-    model([[box(3, 1.2, 0.5), '#0b1f3a', [0, 0.9, 0]], [box(0.3, 1.4, 0.4), '#ffffff', [-1, 0.7, 0]], [box(0.3, 1.4, 0.4), '#ffffff', [1, 0.7, 0]]], LENGTH + 14.6, 0)
+    front.position.copy(V(d, -23.4, 2.2))
+    front.rotation.y = r
+    label('Brampton Gateway Terminal', { w: 13, h: 1.2, size: 0.72, bg: '#21164f', radius: 0.1 }, d, -17.3, 6.5, r + Math.PI / 2)
+
+    const size = 5
+    const short = { 'McMaster University Faculty of Engineering': 'McMaster Engineering', 'The Woodlands Secondary School': 'The Woodlands SS' }
+    const boards = [['#21164f', '#ffb81f'], ['#ffb81f', '#21164f'], ['#21164f', '#ffb81f']]
+    boards.forEach(([bg, fg], i) => {
+      const names = lastEventSponsors.slice(i * size, i * size + size).map((n) => short[n] ?? n)
+      const turn = r + Math.PI / 2 - 0.42
+      const face = label(names.join('\n'), { w: 10, h: 6.2, bg, fg, size: 0.115, radius: 0.03, font: '#px "Dela Gothic One"' }, d - 11.4 + i * 11.4, -21, 10.4, turn)
+      const frame = add(new THREE.Mesh(assemble([
+        [soft(10.6, 6.8, 0.5, 0.2), '#ffffff', [0, 0, -0.3]],
+        ...[-3.4, 3.4].map((x) => [box(0.35, 1.6, 0.35), '#4b4470', [x, -3.8, -0.4]]),
+      ]), paint))
+      frame.position.copy(face.position)
+      frame.rotation.y = turn
+    })
+    // A second bus waits behind ours.
+    model([
+      [soft(2.4, 2.6, 8.4, 0.22), '#ffffff', [0, 1.8, 0]],
+      [box(2.44, 1, 7.6), '#2b2350', [0, 2.2, 0]],
+      [box(2.1, 1.1, 0.1), '#2b2350', [0, 2.15, -4.2]],
+      [box(2.44, 0.2, 8), '#ff6a55', [0, 1.15, 0]],
+      ...[-2.6, 2.6].map((z) => [cyl(0.5, 0.5, 2.5, 12), '#1c1930', [0, 0.5, z], [0, 0, Math.PI / 2]]),
+    ], 813.4, -15.4)
+    model([[box(3, 1.2, 0.5), '#21164f', [0, 0.9, 0]], [box(0.3, 1.4, 0.4), '#ffffff', [-1, 0.7, 0]], [box(0.3, 1.4, 0.4), '#ffffff', [1, 0.7, 0]]], LENGTH + 14.6, 0)
   }
 
   function traffic() {
@@ -826,7 +829,7 @@ export function buildWorld({ lite }) {
     const wheels = [-1.12, 1.12].map((z) => [cyl(0.34, 0.34, 1.78, 14), '#161d29', [0, 0.36, z], [0, 0, Math.PI / 2]])
     const car = assemble([
       [profile(hull, 1.5, 0.1, 2), '#ffffff'],
-      [profile(cabin, 1.24, 0.07, 1), '#17283d'],
+      [profile(cabin, 1.24, 0.07, 1), '#231d45'],
       [profile(roof, 1.16, 0.06, 1), '#ffffff'],
       ...wheels,
     ])
@@ -834,14 +837,14 @@ export function buildWorld({ lite }) {
       ...[-0.55, 0.55].map((x) => [box(0.36, 0.12, 0.08), '#ffffff', [x, 0.76, -1.95]]),
       ...[-0.55, 0.55].map((x) => [box(0.36, 0.12, 0.08), '#c8323c', [x, 0.82, 1.94]]),
     ])
-    const paints = ['#ffffff', '#ffffff', '#c9d3dd', '#0b1f3a', '#1668b8', '#00c4ea', '#8596a8']
+    const paints = ['#ffffff', '#ffffff', '#d8d2e4', '#21164f', '#5a41c9', '#ff6a55', '#ffb81f', '#9c93b8']
     // Cars waiting at the red light on each cross street
     crossings.forEach((d) => {
       for (const side of [-1, 1]) {
         for (let k = 0; k < 3; k++) {
           if (rand() < 0.45) continue
           const u = side * (16.4 + k * 5)
-          parkedCars.push({ p: V(d + side * -2.2, u, 0.04), r: heading(d) + side * Math.PI / 2 })
+          parkedCars.push({ p: V(d + side * 2.2, u, 0.04), r: heading(d) + side * Math.PI / 2 })
         }
       }
     })

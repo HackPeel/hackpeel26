@@ -6,8 +6,8 @@ const L = 4.9
 const GAP = 5.25
 const W = 1.8
 const B = 0.2
-const NAVY = '#0b1f3a'
-const CYAN = '#00d9ff'
+const NAVY = '#21164f'
+const CYAN = '#ffb81f'
 
 function middle() {
   const s = new THREE.Shape()

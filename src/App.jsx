@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import LineMap from './LineMap.jsx'
 import Ride from './Ride.jsx'
 import { eventFacts, faqs, history, lastEventSponsors, links, perks } from './content.js'
-import { stationAt, stations } from './line.js'
+import { MAP_END, TRANSFER, stationAt } from './line.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const watchCalm = (f) => {
@@ -31,7 +31,9 @@ export default function App() {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
   }, [])
   const move = useCallback((p) => {
-    if (marker.current) marker.current.style.transform = `translateX(${(stationAt(p) / (stations.length - 1)) * 100}%)`
+    if (!marker.current) return
+    marker.current.style.transform = `translateX(${(stationAt(p) / MAP_END) * 100}%)`
+    marker.current.dataset.bus = p > TRANSFER + 0.1
   }, [])
 
   return (
@@ -42,7 +44,7 @@ export default function App() {
 
       <main>
         <section className="stop hero" id="event" aria-labelledby="event-title">
-          <div className="panel navy">
+          <div className="panel strong">
             <h1 id="event-title">
               <img src="/logo.png" alt="hack::peel" width="778" height="224" />
             </h1>
@@ -113,9 +115,9 @@ export default function App() {
         </Stop>
 
         <section className="stop" id="join" aria-labelledby="join-title">
-          <div className="panel navy">
+          <div className="panel strong">
             <p className="sign">Join</p>
-            <h2 id="join-title">The line ends here. Your project starts May 2.</h2>
+            <h2 id="join-title">This is your stop. Your project starts May 2.</h2>
             <p>Join the Discord to hear when registration opens and to meet other hackers.</p>
             <a className="button" href={links.discord}>Join the Discord</a>
             <h3>Want to help run it?</h3>

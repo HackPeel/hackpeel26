@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Skyline from './Skyline.jsx'
 import { installGlide } from './glide.js'
-import { stops } from './line.js'
+import { TRANSFER, stops } from './line.js'
+
+// The bus trip takes longer than the hops between train stops.
+const BUS_TRIP = 12500
 
 const clamp = (n) => Math.min(Math.max(n, 0), 1)
 
@@ -32,6 +35,7 @@ export default function Ride({ still, onMove, onStop }) {
     let frame = 0
     let last = performance.now()
     let p = readProgress(sections)
+    let seen = p
     let drawn = -1
     let current = -1
 
@@ -54,7 +58,11 @@ export default function Ride({ still, onMove, onStop }) {
       last = now
       const { still, onMove, onStop } = options.current
       const target = readProgress(sections)
+      // A jump past several stops cuts there with a fade instead of racing through the city.
+      const cut = !still && Math.abs(target - seen) > 0.9
+      seen = target
       if (still) p = Math.round(target)
+      else if (cut) p = target
       else {
         p += (target - p) * (1 - Math.exp(-dt * 5))
         if (Math.abs(target - p) < 0.0004) p = target
@@ -65,7 +73,7 @@ export default function Ride({ still, onMove, onStop }) {
         current = nearest
         setStop(nearest)
         onStop(nearest)
-        if (still && ride) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' })
+        if ((still || cut) && ride) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' })
       }
       if (!ride) return
       if (still && p === drawn) return
@@ -74,7 +82,7 @@ export default function Ride({ still, onMove, onStop }) {
       drawn = p
     }
 
-    const removeGlide = installGlide(sections, () => options.current.still)
+    const removeGlide = installGlide(sections, () => options.current.still, { [TRANSFER]: BUS_TRIP })
 
     frame = requestAnimationFrame(loop)
     addEventListener('resize', resize)
@@ -82,7 +90,7 @@ export default function Ride({ still, onMove, onStop }) {
     canvas.addEventListener('webglcontextlost', lost)
 
     // Signs in the scene are drawn with these fonts, so they must load first.
-    const fonts = ['700 40px "Space Grotesk Variable"', '40px "Dela Gothic One"'].map((f) => document.fonts.load(f))
+    const fonts = ['700 40px "Space Grotesk Variable"', '40px "Dela Gothic One"', '900 40px "Doto Variable"'].map((f) => document.fonts.load(f))
     Promise.all([import('./scene/ride.js'), ...fonts])
       .then(([{ createRide }]) => {
         if (dead) return

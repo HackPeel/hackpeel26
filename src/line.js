@@ -18,11 +18,17 @@ export const stops = [
   { id: 'about', name: 'About', at: 5 },
   { id: 'history', name: 'History', at: 9 },
   { id: 'faq', name: 'FAQ', at: 14 },
-  { id: 'sponsors', name: 'Sponsors', at: 16 },
-  { id: 'join', name: 'Join', at: 18 },
+  { id: 'sponsors', name: 'Sponsors', at: 18 },
+  // A bus covers the last stretch, from Brampton Gateway to The Woodlands.
+  { id: 'join', name: 'Join', at: 21 },
 ]
 
-// Ride position (0 to 5) to station position (0 to 18).
+export const LAST_STATION = stations.length - 1
+export const MAP_END = stops.at(-1).at
+// Ride position at which the bus trip starts
+export const TRANSFER = stops.length - 2
+
+// Ride position (0 to 5) to map position (0 to 21).
 export function stationAt(p) {
   const i = Math.min(Math.floor(p), stops.length - 2)
   return stops[i].at + (stops[i + 1].at - stops[i].at) * (p - i)

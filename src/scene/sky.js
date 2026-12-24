@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export const HORIZON = '#cfe9fb'
+export const HORIZON = '#dcebfb'
 // Distances from the camera where fog starts and where it hides everything
 export const FOG = [65, 300]
 
@@ -12,8 +12,8 @@ export function buildSky(renderer, sun, size) {
     depthWrite: false,
     uniforms: {
       sun: { value: sun.clone().normalize() },
-      top: { value: new THREE.Color('#1f78d6') },
-      mid: { value: new THREE.Color('#62b2f0') },
+      top: { value: new THREE.Color('#2a74e0') },
+      mid: { value: new THREE.Color('#74b6f5') },
       low: { value: new THREE.Color(HORIZON) },
     },
     vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
