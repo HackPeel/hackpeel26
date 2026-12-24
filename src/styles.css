@@ -28,9 +28,7 @@
   --action-hover: var(--blue-200);
   --action-text: var(--blue-900);
 
-  /* Display for headlines, LED for anything a train sign would say */
   --display: 'Dela Gothic One', 'Space Grotesk Variable', sans-serif;
-  --led: 'Doto Variable', ui-monospace, monospace;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --map-height: calc(4.75rem + env(safe-area-inset-top));
@@ -101,7 +99,7 @@ main { padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--g
 
 /* Stop panels, built like platform signs */
 .panel { background: var(--surface); border-radius: 1rem; overflow: clip; }
-.sign { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem clamp(1.25rem, 3vw, 2rem); background: var(--sign); color: var(--text); font-family: var(--led); font-size: 1.8rem; font-weight: 900; line-height: 1.2; -webkit-text-stroke: 0.6px currentColor; }
+.sign { display: flex; align-items: center; gap: 0.7rem; padding: 0.8rem clamp(1.25rem, 3vw, 2rem); background: var(--sign); color: var(--text); font-size: 1.5rem; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; }
 .sign::before { content: ''; flex-shrink: 0; width: 0.9rem; height: 0.9rem; border: 0.2rem solid currentColor; border-radius: 50%; }
 .panel-body { padding: clamp(1.5rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem) clamp(1.75rem, 3vw, 2.25rem); }
 .strong { --surface: var(--surface-strong); --text-soft: var(--blue-200); --line: var(--blue-700); --sign: transparent; padding: clamp(1.5rem, 3vw, 2.25rem); color: var(--white); }

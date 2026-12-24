@@ -1,9 +1,14 @@
-// Any push past the edge of a section glides exactly to the neighbouring one.
+// A push past the edge of a section glides exactly to the neighbouring one. A nudge springs back.
 // Sections taller than the screen still scroll normally until their edge.
 const DURATION = 1400
 // Another push part-way through a long glide finishes it in this time.
 const HURRY = 5000
 const SLACK = 2
+// How far past an edge the page moves freely, in pixels. One mouse wheel notch goes further.
+const GIVE = 80
+const SPRING = 450
+// Time for a panel to leave or enter around a long trip
+const PANEL = 1000
 
 // Quick to leave, soft to land
 const ease = (t) => (1 - (1 - t) ** 3 + t * t * (3 - 2 * t)) / 2
@@ -14,7 +19,8 @@ const steady = (t) => {
   return (t < RAMP ? (t * t) / (2 * RAMP) : t - RAMP / 2) / (1 - RAMP)
 }
 
-// `long` gives a duration for gaps that need more time: { [index of the section before]: ms }
+// `long` describes gaps with a trip that needs more time: { [index of the section before]: { ms, span } }
+// span() gives the scroll positions where the trip starts and ends. Panels move at normal speed outside it.
 export function installGlide(sections, isStill, long = {}) {
   let frame = 0
   let gliding = false
@@ -59,26 +65,42 @@ export function installGlide(sections, isStill, long = {}) {
     gliding = false
   }
 
+  // The legs of a glide: [from, to, duration, pace]
+  const plan = (from, goal, hurry) => {
+    const spots = rests()
+    if (Math.abs(goal - from) <= GIVE + SLACK) return [[from, goal, SPRING, ease]]
+    const low = Math.min(from, goal)
+    const high = Math.max(from, goal)
+    const gap = spots.findIndex((_, i) => i < spots.length - 1 && low >= spots[i][0] - SLACK && high <= spots[i + 1][1] + SLACK)
+    if (!long[gap]) return [[from, goal, DURATION, ease]]
+    const { ms, span } = long[gap]
+    const [start, end] = span()
+    const turns = [start, end].filter((y) => y > low && y < high)
+    if (goal < from) turns.reverse()
+    const stops = [from, ...turns, goal]
+    return stops.slice(1).map((to, i) => {
+      const middle = (stops[i] + to) / 2
+      if (middle < start || middle > end) return [stops[i], to, PANEL, ease]
+      const time = (ms * Math.abs(to - stops[i])) / (end - start)
+      return [stops[i], to, hurry ? Math.min(HURRY, time) : time, steady]
+    })
+  }
+
   const glide = (goal, hurry = false) => {
     stop()
     gliding = true
-    const from = scrollY
     began = performance.now()
-    heading = Math.sign(goal - from) || 1
-    const spots = rests()
-    const gap = spots.findIndex((_, i) => i < spots.length - 1 && Math.min(from, goal) >= spots[i][0] - SLACK && Math.max(from, goal) <= spots[i + 1][1] + SLACK)
-    let duration = DURATION
-    if (long[gap]) {
-      const share = Math.abs(goal - from) / (spots[gap + 1][0] - spots[gap][1])
-      duration = Math.max(hurry ? Math.min(HURRY, long[gap] * share) : long[gap] * share, DURATION)
-    }
-    const pace = duration > DURATION ? steady : ease
-    if (isStill()) duration = 0
-    ends = began + duration
+    heading = Math.sign(goal - scrollY) || 1
+    const legs = isStill() ? [[scrollY, goal, 0, ease]] : plan(scrollY, goal, hurry)
+    ends = began + legs.reduce((sum, leg) => sum + leg[2], 0)
     const step = (now) => {
-      const t = duration ? Math.min(Math.max(now - began, 0) / duration, 1) : 1
-      scrollTo({ top: from + (goal - from) * pace(t), behavior: 'instant' })
-      if (t < 1) frame = requestAnimationFrame(step)
+      let spent = Math.max(now - began, 0)
+      let n = 0
+      while (n < legs.length - 1 && spent >= legs[n][2]) spent -= legs[n++][2]
+      const [from, to, duration, pace] = legs[n]
+      const t = duration ? Math.min(spent / duration, 1) : 1
+      scrollTo({ top: from + (to - from) * pace(t), behavior: 'instant' })
+      if (n < legs.length - 1 || t < 1) frame = requestAnimationFrame(step)
       else {
         gliding = false
         pushedUntil = 0
@@ -88,18 +110,29 @@ export function installGlide(sections, isStill, long = {}) {
     frame = requestAnimationFrame(step)
   }
 
-  // Where to go from y, or null when y is a resting place
-  const goalFrom = (y) => {
+  // Where to go from y, or null to leave the page alone.
+  // Close to an edge the page is free to move, and returns to that edge once it is idle.
+  const goalFrom = (y, idling = false) => {
     const spots = rests()
     for (let i = 0; i < spots.length - 1; i++) {
-      if (y > spots[i][1] + SLACK && y < spots[i + 1][0] - SLACK) return direction > 0 ? spots[i + 1][0] : spots[i][1]
+      const before = spots[i][1]
+      const after = spots[i + 1][0]
+      if (y <= before + SLACK || y >= after - SLACK) continue
+      if (y - before <= GIVE) return idling ? before : null
+      if (after - y <= GIVE) return idling ? after : null
+      return direction > 0 ? after : before
     }
     return null
   }
-  const settle = () => {
+  const settle = (idling) => {
     if (gliding || touching) return
-    const goal = goalFrom(scrollY)
+    const goal = goalFrom(scrollY, idling)
     if (goal !== null) glide(goal)
+  }
+  const rest = () => settle(true)
+  const waitForRest = () => {
+    clearTimeout(idle)
+    idle = setTimeout(rest, 220)
   }
 
   const wheel = (e) => {
@@ -122,7 +155,7 @@ export function installGlide(sections, isStill, long = {}) {
     lockedUntil = 0
     direction = Math.sign(delta)
     pushedUntil = now + 400
-    const goal = goalFrom(scrollY + delta + direction * SLACK)
+    const goal = goalFrom(scrollY + delta)
     if (goal === null || (goal - scrollY) * direction <= 0) return
     if (e.cancelable) e.preventDefault()
     glide(goal)
@@ -134,10 +167,8 @@ export function installGlide(sections, isStill, long = {}) {
     }
     if (scrollY !== lastY) direction = Math.sign(scrollY - lastY)
     lastY = scrollY
-    if (performance.now() < pushedUntil) settle()
-    if ('onscrollend' in window) return
-    clearTimeout(idle)
-    idle = setTimeout(settle, 160)
+    if (performance.now() < pushedUntil) settle(false)
+    waitForRest()
   }
   const touchStart = () => {
     touching = true
@@ -147,7 +178,8 @@ export function installGlide(sections, isStill, long = {}) {
     if (e.touches.length) return
     touching = false
     pushedUntil = performance.now() + 3000
-    settle()
+    settle(false)
+    waitForRest()
   }
   // Links and keys move the page themselves.
   const release = (e) => {
@@ -176,7 +208,7 @@ export function installGlide(sections, isStill, long = {}) {
   const listeners = [
     ['wheel', wheel, { passive: false }],
     ['scroll', scrolled, { passive: true }],
-    ['scrollend', settle],
+    ['scrollend', waitForRest],
     ['touchstart', touchStart, { passive: true }],
     ['touchend', touchEnd, { passive: true }],
     ['touchcancel', touchEnd, { passive: true }],

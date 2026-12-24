@@ -3,19 +3,22 @@ import Skyline from './Skyline.jsx'
 import { installGlide } from './glide.js'
 import { TRANSFER, TRIP_SECONDS, stops } from './line.js'
 
-// Extra time for the panels to leave and enter the screen at either end
-const BUS_TRIP = TRIP_SECONDS * 1140
-
 const clamp = (n) => Math.min(Math.max(n, 0), 1)
 
-// The train waits while a section is being read and moves through the gap that follows it.
+// The scroll positions between which the ride moves from section i to the next.
+// Trains set off while the panel is still leaving. The bus trip plays between panels, on a clear screen.
+function span(sections, i) {
+  const [leave, arrive] = i === TRANSFER ? [0.1, 0.97] : [0.6, 0.4]
+  return [
+    sections[i].getBoundingClientRect().bottom + scrollY - innerHeight * leave,
+    sections[i + 1].getBoundingClientRect().top + scrollY - innerHeight * arrive,
+  ]
+}
+
 function readProgress(sections) {
-  const vh = innerHeight
   for (let i = 0; i < sections.length - 1; i++) {
-    const leave = sections[i].getBoundingClientRect().bottom - vh * 0.6
-    const arrive = sections[i + 1].getBoundingClientRect().top - vh * 0.4
-    if (leave > 0) return i
-    if (arrive > 0) return i + clamp(-leave / (arrive - leave))
+    const [start, end] = span(sections, i)
+    if (scrollY < end) return i + clamp((scrollY - start) / (end - start))
   }
   return sections.length - 1
 }
@@ -82,7 +85,9 @@ export default function Ride({ still, onMove, onStop }) {
       drawn = p
     }
 
-    const removeGlide = installGlide(sections, () => options.current.still, { [TRANSFER]: BUS_TRIP })
+    const removeGlide = installGlide(sections, () => options.current.still, {
+      [TRANSFER]: { ms: TRIP_SECONDS * 1000, span: () => span(sections, TRANSFER) },
+    })
 
     frame = requestAnimationFrame(loop)
     addEventListener('resize', resize)
