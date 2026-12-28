@@ -137,30 +137,52 @@ footer { font-size: 0.9375rem; }
 footer ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-block-end: 0.75rem; }
 footer li a { display: block; padding-block: 0.5rem; }
 
-/* Stops map */
+/* Stops map, drawn like the Hazel McCallion LRT map. --y is the middle of the line. */
 .line-map {
+  --y: 2rem;
   position: fixed; z-index: 2; inset-inline: 0; top: 0; height: var(--map-height);
   padding-block-start: env(safe-area-inset-top);
   padding-inline: max(3rem, env(safe-area-inset-left)) max(3rem, env(safe-area-inset-right));
-  background: var(--bar);
+  color: var(--text);
+}
+/* The map paper fades out into the sky. */
+.line-map::before {
+  content: ''; position: absolute; inset: 0 0 -1.5rem; pointer-events: none;
+  background: var(--bar) url('./streets.svg') 0 100% / auto 6.25rem;
+  mask-image: linear-gradient(#000 calc(100% - 2.25rem), transparent);
 }
 .line-track { position: relative; height: 100%; }
-.line-rail { position: absolute; top: 1.75rem; inset-inline-start: 0; height: 0.375rem; margin-block-start: -0.1875rem; border-radius: 1rem; background: var(--rail); }
+.line-rail { position: absolute; top: var(--y); inset-inline-start: 0; height: 0.75rem; margin-block-start: -0.375rem; background: color-mix(in srgb, var(--rail) 45%, var(--white)); }
+/* Fills in behind the train */
+.line-ridden { height: 100%; background: var(--rail); transform: scaleX(var(--ridden, 0)); transform-origin: 0 50%; }
 /* Dotted where the bus takes over from the train */
-.line-bus { position: absolute; top: 1.75rem; inset-inline-end: 0; height: 0.375rem; margin-block-start: -0.1875rem; background: radial-gradient(circle closest-side, var(--bus) 94%, transparent) 0 0 / 0.75rem 100%; }
-.line-tick { position: absolute; top: 1.75rem; width: 0.5rem; height: 0.5rem; margin: -0.25rem; border-radius: 50%; background: var(--gray-400); }
+.line-bus { position: absolute; top: var(--y); inset-inline-end: 0; height: 0.5rem; margin-block-start: -0.25rem; background: radial-gradient(circle closest-side, var(--bus) 94%, transparent) 0 0 / 0.875rem 100%; }
+/* Other routes that cross the line. They lean away from the stop names. */
+.line-cross { position: absolute; top: -2rem; bottom: -1.5rem; width: 0.375rem; margin-inline-start: -0.1875rem; background: linear-gradient(var(--route) calc(100% - 2.5rem), transparent); transform: skewX(-8deg); transform-origin: 50% calc(var(--y) + 2rem); }
+.line-cross[data-route='go'] { --route: var(--text); width: 0.25rem; margin-inline-start: -0.125rem; }
+.line-cross[data-route='dundas'] { --route: var(--gray-400); }
+.line-cross[data-route='transitway'] { --route: var(--blue-300); }
+.line-cross[data-route='zum'] { --route: var(--blue-700); }
+.line-tick { position: absolute; top: var(--y); width: 0.4375rem; height: 0.4375rem; margin: -0.21875rem; border-radius: 50%; background: #fff; }
 .line-track li { position: absolute; top: 0; }
-.line-track li a { position: absolute; top: 0; inset-inline-start: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; min-width: 3rem; padding-block: 1.125rem 0.5rem; text-decoration: none; white-space: nowrap; font-size: 0.875rem; line-height: 1.3; }
-.line-dot { width: 1.25rem; height: 1.25rem; border: 0.25rem solid var(--text); border-radius: 50%; background: #fff; }
-.line-name { margin-block-start: 0.25rem; font-weight: 500; }
+.line-track li a { position: absolute; top: 0; inset-inline-start: -0.75rem; display: flex; flex-direction: column; align-items: flex-start; min-width: 3rem; padding-block: calc(var(--y) - 0.75rem) 0.5rem; color: inherit; text-decoration: none; white-space: nowrap; font-size: 0.8125rem; line-height: 1.3; }
+.line-dot { width: 1.5rem; height: 1.5rem; border: 0.25rem solid var(--text); border-radius: 50%; background: radial-gradient(circle, var(--text) 0.25rem, #fff 0.3125rem); transition: transform 200ms var(--ease-out); }
+[aria-current] .line-dot { transform: scale(1.15); }
+.line-track li a:active .line-dot { transform: scale(0.94); }
+.line-name { margin-block-start: 0.125rem; padding-inline-start: 1.125rem; font-weight: 500; text-transform: uppercase; text-shadow: 0 0 2px var(--bar), 0 0 2px var(--bar), 0 0 4px var(--bar); }
 [aria-current] .line-name { font-weight: 700; }
-.line-marker { position: absolute; inset-inline: 0; top: 0.25rem; pointer-events: none; }
+/* The train rides on top of the line */
+.line-marker { position: absolute; inset-inline: 0; top: calc(var(--y) - 0.375rem - 20px); pointer-events: none; transform: translateX(calc(var(--at, 0) * 100%)); }
 .line-marker svg { display: block; margin-inline-start: -22px; }
-.line-marker[data-bus='true'] .line-train, .line-marker:not([data-bus='true']) .line-coach { display: none; }
+/* Where the train is, on a sign like the ones at its platforms */
+.line-place { position: absolute; top: 0; inset-inline-start: 1.625rem; padding-inline: 0.4rem; border-radius: 0.25rem; background: var(--surface-strong); color: var(--white); font-size: 0.6875rem; font-weight: 600; line-height: 1.125rem; white-space: nowrap; }
+[data-flip='true'] .line-place { inset-inline: auto calc(100% + 1.625rem); }
+[data-bus='true'] .line-train, .line-track:not([data-bus='true']) .line-coach { display: none; }
 
 @media (hover: hover) {
   .button:hover { background: var(--action-hover); }
   .button.quiet:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .line-track li a:hover .line-dot { transform: scale(1.25); }
   .line-track li a:hover .line-name, footer a:hover { text-decoration: underline; }
   summary:hover { text-decoration: underline; }
 }
@@ -169,9 +191,12 @@ footer li a { display: block; padding-block: 0.5rem; }
   .stop { margin-inline: auto; margin-block-end: 125vh; }
   .hero { min-height: 0; padding-block-end: 0; }
   .line-map { padding-inline: 2.25rem; }
-  .line-track li a { min-width: 1.75rem; }
+  .line-track li a { min-width: 1.5rem; }
   .line-bus { background-size: 0.5rem 100%; }
-  .line-tick { width: 0.375rem; height: 0.375rem; margin: -0.1875rem; }
+  .line-tick { width: 0.25rem; height: 0.25rem; margin: -0.125rem; }
+  /* Names near the right edge go on the other side of their stop. */
+  .line-track li:nth-last-child(-n + 2) a { inset-inline: auto -0.75rem; align-items: flex-end; }
+  .line-track li:nth-last-child(-n + 2) .line-name { padding-inline: 0 1.25rem; }
   /* Only the current stop has room for its name. */
   .line-track li a:not([aria-current]) .line-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

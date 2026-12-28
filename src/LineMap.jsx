@@ -1,12 +1,15 @@
-import { LAST_STATION, MAP_END, stations, stops } from './line.js'
+import { LAST_STATION, MAP_END, crossings, stations, stops } from './line.js'
 
 const place = (i) => ({ insetInlineStart: `${(i / MAP_END) * 100}%` })
 
-export default function LineMap({ current, markerRef }) {
+export default function LineMap({ current, trackRef }) {
   return (
     <nav className="line-map" aria-label="Sections">
-      <div className="line-track">
-        <div className="line-rail" style={{ width: `${(LAST_STATION / MAP_END) * 100}%` }} />
+      <div className="line-track" ref={trackRef}>
+        {crossings.map((c) => <span key={c.at} className="line-cross" data-route={c.route} style={place(c.at)} />)}
+        <div className="line-rail" style={{ width: `${(LAST_STATION / MAP_END) * 100}%` }}>
+          <div className="line-ridden" />
+        </div>
         <div className="line-bus" style={place(LAST_STATION)} />
         {stations.map((name, i) => !stops.some((s) => s.at === i) && <span key={name} className="line-tick" style={place(i)} />)}
         <ol>
@@ -19,7 +22,8 @@ export default function LineMap({ current, markerRef }) {
             </li>
           ))}
         </ol>
-        <div className="line-marker" ref={markerRef} aria-hidden="true">
+        <div className="line-marker" aria-hidden="true">
+          <span className="line-place">{stations[0]}</span>
           <svg className="line-train" viewBox="0 0 44 20" width="44" height="20">
             <path d="M5 1H33Q38 1 40.500 7L43 14V18H1V5Q1 1 5 1Z" fill="#fff" stroke="#0f4a80" strokeWidth="2" />
             <path d="M6 6H12V11H6ZM16 6H22V11H16ZM26 6H36L38 11H26Z" fill="#0f4a80" />

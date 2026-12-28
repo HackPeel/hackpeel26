@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import LineMap from './LineMap.jsx'
 import Ride from './Ride.jsx'
 import { eventFacts, faqs, history, lastEventSponsors, links, perks } from './content.js'
-import { MAP_END, TRANSFER, stationAt, tripAt } from './line.js'
+import { LAST_STATION, MAP_END, TRANSFER, stationAt, stations, tripAt } from './line.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const watchCalm = (f) => {
@@ -24,23 +24,31 @@ function Stop({ id, name, children }) {
 export default function App() {
   const still = useSyncExternalStore(watchCalm, () => calm.matches)
   const [current, setCurrent] = useState(0)
-  const marker = useRef(null)
+  const track = useRef(null)
 
   // Links such as /#faq load before the sections exist, so jump there once they do.
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
   }, [])
   const move = useCallback((p) => {
-    if (!marker.current) return
-    marker.current.style.transform = `translateX(${(stationAt(p) / MAP_END) * 100}%)`
-    marker.current.dataset.bus = p > TRANSFER && tripAt(p - TRANSFER).on === 1
+    if (!track.current) return
+    const at = stationAt(p)
+    const bus = p > TRANSFER && tripAt(p - TRANSFER).on === 1
+    const place = bus ? 'The Woodlands' : stations[Math.min(Math.round(at), LAST_STATION)]
+    const { style, dataset } = track.current
+    style.setProperty('--at', at / MAP_END)
+    style.setProperty('--ridden', Math.min(at / LAST_STATION, 1))
+    dataset.bus = bus
+    dataset.flip = at / MAP_END > 0.55
+    const label = track.current.querySelector('.line-place')
+    if (label.textContent !== place) label.textContent = place
   }, [])
 
   return (
     <>
       <a className="skip" href="#about">Skip to content</a>
       <Ride still={still} onMove={move} onStop={setCurrent} />
-      <LineMap current={current} markerRef={marker} />
+      <LineMap current={current} trackRef={track} />
 
       <main>
         <section className="stop hero" id="event" aria-labelledby="event-title">

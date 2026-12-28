@@ -12,6 +12,15 @@ export const crossStreets = [
   'Britannia Rd', 'Courtneypark Dr', 'Derry Rd', 'Ray Lawson Blvd', 'County Court Blvd', 'Steeles Ave',
 ]
 
+// Transit routes that cross the line, for the map. `at` is the index in `stations`.
+export const crossings = [
+  { at: 0, route: 'go' }, // Lakeshore West
+  { at: 4, route: 'dundas' },
+  { at: 5, route: 'go' }, // Milton
+  { at: 9, route: 'transitway' },
+  { at: 18, route: 'zum' },
+]
+
 // Stops with a section on the page. `at` is the index in `stations`.
 export const stops = [
   { id: 'event', name: 'Event', at: 0 },
