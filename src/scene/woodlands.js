@@ -121,7 +121,7 @@ export function buildWoodlands({ V, layered, crowns, asphalt, paving, add, model
   for (const side of [-1, 1]) {
     for (let x = 23; x < 34; x += 1.5) foliage.shrub(d + side * x, u + front + 1.6)
   }
-  scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745'), trees)
+  scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745', { userData: { grain: 'bark' } }), trees)
 
   // The sign faces buses coming down from Steeles.
   const post = d + 24

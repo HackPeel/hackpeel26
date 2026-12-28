@@ -23,7 +23,8 @@ function readProgress(sections) {
   return sections.length - 1
 }
 
-export default function Ride({ still, onMove, onStop }) {
+// graphics: 'superlite' keeps the 2D version, 'light' and 'ultra' load the city. Null until one is picked.
+export default function Ride({ graphics, still, onMove, onStop }) {
   const canvasRef = useRef(null)
   const options = useRef({})
   options.current = { still, onMove, onStop }
@@ -31,6 +32,8 @@ export default function Ride({ still, onMove, onStop }) {
   const [stop, setStop] = useState(0)
 
   useEffect(() => {
+    // The page holds still behind the choice of graphics.
+    if (!graphics) return
     const canvas = canvasRef.current
     const sections = stops.map((s) => document.getElementById(s.id))
     let ride = null
@@ -58,7 +61,8 @@ export default function Ride({ still, onMove, onStop }) {
 
     const loop = (now) => {
       frame = requestAnimationFrame(loop)
-      const dt = Math.min((now - last) / 1000, 0.1)
+      const gap = (now - last) / 1000
+      const dt = Math.min(gap, 0.1)
       last = now
       const { still, onMove, onStop } = options.current
       const target = readProgress(sections)
@@ -81,7 +85,7 @@ export default function Ride({ still, onMove, onStop }) {
       }
       if (!ride) return
       if (still && p === drawn) return
-      if (!still) ride.advance(dt)
+      if (!still) ride.advance(dt, gap > 0.4)
       ride.render(p)
       drawn = p
     }
@@ -97,10 +101,10 @@ export default function Ride({ still, onMove, onStop }) {
 
     // Signs in the scene are drawn with these fonts, so they must load first.
     const fonts = ['700 40px "Space Grotesk Variable"', '40px "Dela Gothic One"', '900 40px "Doto Variable"'].map((f) => document.fonts.load(f))
-    Promise.all([import('./scene/ride.js'), ...fonts])
+    if (graphics !== 'superlite') Promise.all([import('./scene/ride.js'), ...fonts])
       .then(async ([{ createRide }]) => {
         if (dead) return
-        const next = createRide(canvas)
+        const next = createRide(canvas, { ultra: graphics === 'ultra' })
         next.resize(canvas.clientWidth, canvas.clientHeight)
         next.advance(0)
         await next.warm()
@@ -123,7 +127,7 @@ export default function Ride({ still, onMove, onStop }) {
       canvas.removeEventListener('webglcontextlost', lost)
       ride?.dispose()
     }
-  }, [])
+  }, [graphics])
 
   return (
     <div className="ride" aria-hidden="true">

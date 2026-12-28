@@ -5,7 +5,9 @@ import { SPACING, at, elevation } from './path.js'
 import { buildRoute, bySchool } from './route.js'
 import { createFinish } from './finish.js'
 import { PLAIN, createMirror } from './mirror.js'
-import { mirror as reflection, paintSurfaces } from './surfaces.js'
+import { createProbe } from './probe.js'
+import { enrichAll } from './enrich.js'
+import { detail, mirror as reflection, paintSurfaces } from './surfaces.js'
 import { FOG, HORIZON, buildSky } from './sky.js'
 import { buildTrain } from './train.js'
 import { walkOff, walkOn } from './walk.js'
@@ -43,19 +45,33 @@ const LADDER = [
   { ratio: 0.85, samples: 2, mirror: 0, steps: 8, bloom: true },
   { ratio: 0.7, samples: 2, mirror: 0, steps: 0, bloom: false },
 ]
+// Ultra keeps every effect and only gives up sharpness, until the last step.
+// fine: how many times the picture is halved for the sunbeams. shade: ambient occlusion.
+const ULTRA = [
+  { ratio: 2, samples: 4, mirror: 0.6, steps: 32, fine: 1, bloom: true, shade: true },
+  { ratio: 1.5, samples: 4, mirror: 0.6, steps: 28, fine: 1, bloom: true, shade: true },
+  { ratio: 1.25, samples: 4, mirror: 0.5, steps: 24, fine: 1, bloom: true, shade: true },
+  { ratio: 1, samples: 4, mirror: 0.5, steps: 20, fine: 1, bloom: true, shade: true },
+  { ratio: 0.85, samples: 4, mirror: 0.4, steps: 16, fine: 2, bloom: true, shade: true },
+  { ratio: 0.7, samples: 2, mirror: 0.3, steps: 12, fine: 2, bloom: true, shade: false },
+]
 // Milliseconds a frame may take while choosing. That is over the 16.7 of 60 frames a second, because this timing
 // waits for the processor and the graphics chip in turn, and in normal running they overlap.
 const BUDGET = 18
+// People who pick Ultra want the picture, so it settles for about 30 frames a second.
+const ULTRA_BUDGET = 33
 // City Centre has the most to draw, so it is the stop used for timing.
 const HEAVIEST = 2
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
-export function createRide(canvas) {
+export function createRide(canvas, { ultra = false } = {}) {
+  detail.ultra = ultra
   const lite = matchMedia('(max-width: 52rem), (pointer: coarse)').matches
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
-  renderer.shadowMap.enabled = !lite
+  const shadows = !lite || ultra
+  renderer.shadowMap.enabled = shadows
   renderer.shadowMap.type = THREE.PCFShadowMap
 
   const scene = new THREE.Scene()
@@ -66,26 +82,29 @@ export function createRide(canvas) {
   scene.fog = new THREE.Fog(HORIZON, ...FOG)
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900)
   camera.layers.enable(PLAIN)
-  const wipeSurfaces = paintSurfaces(renderer, lite ? 256 : 512)
+  const wipeSurfaces = paintSurfaces(renderer, ultra ? (lite ? 1024 : 2048) : lite ? 256 : 512)
   const world = buildWorld({ lite, sun: SUN })
   const train = buildTrain()
   const bus = buildBus()
   const route = buildRoute()
   scene.add(world.root, train.group, bus.group)
+  if (ultra) enrichAll(scene)
 
   const sun = new THREE.DirectionalLight('#fff3df', 3)
-  sun.castShadow = !lite
-  sun.shadow.mapSize.set(2048, 2048)
+  sun.castShadow = shadows
+  sun.shadow.mapSize.setScalar(ultra && !lite ? 4096 : 2048)
   Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 85, bottom: -60, near: 1, far: 300 })
   sun.shadow.normalBias = 0.1
   sun.shadow.bias = -0.0004
   scene.add(sun, sun.target)
-  const finish = createFinish(renderer, sun, SUN)
+  const finish = createFinish(renderer, sun, SUN, ultra)
+  const probe = ultra ? createProbe(renderer, lite ? 128 : 256) : null
   const mirror = createMirror(renderer)
 
   // Skip steps sharper than the screen. Phones keep to 1.5 pixels per CSS pixel.
   const sharpest = Math.min(devicePixelRatio, lite ? 1.5 : 2)
-  const ladder = LADDER.filter((q, i) => q.ratio <= sharpest || i > 2)
+  const ladder = (ultra ? ULTRA : LADDER).filter((q, i) => q.ratio <= sharpest || i > 2)
+  const budget = ultra ? ULTRA_BUDGET : BUDGET
   let level = 0
   let time = 6
   let late = 0
@@ -105,6 +124,7 @@ export function createRide(canvas) {
   const gaze = new THREE.Vector3()
   const bend = new THREE.Vector3()
   const anchor = new THREE.Vector3()
+  const seen = new THREE.Vector3(0, 1e4, 0)
   const size = { w: 1, h: 1, fov: 42 }
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
 
@@ -114,7 +134,7 @@ export function createRide(canvas) {
     renderer.setPixelRatio(Math.min(q.ratio, sharpest))
     renderer.setSize(w, h, false)
     const { width, height } = renderer.domElement
-    finish.resize(width, height, q.samples)
+    finish.resize(width, height, q.samples, q.fine)
     if (q.mirror) mirror.resize(width * q.mirror, height * q.mirror)
   }
 
@@ -124,7 +144,7 @@ export function createRide(canvas) {
     if (!dt || rest-- > 0) return
     frames++
     spent += dt
-    if (dt > 0.021) late++
+    if (dt > (ultra ? 0.038 : 0.021)) late++
     if (frames < 90) return
     const pace = spent / frames
     const slow = late > 20
@@ -242,9 +262,11 @@ export function createRide(canvas) {
       time()
       while (level < ladder.length - 1) {
         time()
-        const cost = Math.min(time(), time(), time())
-        if (cost < BUDGET) break
-        level = Math.min(level + (cost > BUDGET * 2 ? 2 : 1), ladder.length - 1)
+        // One look is enough when it is far too slow.
+        const first = time()
+        const cost = first > budget * 1.7 ? first : Math.min(first, time(), time())
+        if (cost < budget) break
+        level = Math.min(level + (cost > budget * 2 ? 2 : 1), ladder.length - 1)
         fit()
         await new Promise((done) => setTimeout(done))
       }
@@ -276,19 +298,30 @@ export function createRide(canvas) {
       // While moving, reflections and shadows take turns: each is one frame old at most.
       const share = playing && level > 0
       turn = 1 - turn
+      const moved = playing
       playing = false
-      renderer.shadowMap.autoUpdate = !lite && (!share || turn === 0)
+      renderer.shadowMap.autoUpdate = shadows && (!share || turn === 0)
       if (q.mirror && lake + street > 0 && (!share || turn === 1)) {
         world.cull(camera.position, 0.6)
         mirror.render(scene, camera, lake > 0 ? LAKE : STREET)
       }
+      if (probe) {
+        // Above the roof of the train or bus, so neither blocks the view
+        above.copy(here).y += 7
+        const jumped = seen.distanceTo(above) > 60
+        world.cull(above, 0.5)
+        if (jumped) probe.fill(scene, above)
+        else if (moved || turn === 0) probe.step(scene, above)
+        seen.copy(above)
+      }
       world.cull(camera.position, 1)
-      finish.render(scene, camera, q)
+      finish.render(scene, camera, q, time)
     },
-    advance(dt) {
+    // stalled: the browser held frames back, as it does for a covered window. That says nothing about speed.
+    advance(dt, stalled = false) {
       time += dt
       playing = true
-      govern(dt)
+      if (!stalled) govern(dt)
       pointer.x += (pointer.tx - pointer.x) * Math.min(dt * 3, 1)
       pointer.y += (pointer.ty - pointer.y) * Math.min(dt * 3, 1)
       world.tick(time)
@@ -312,6 +345,7 @@ export function createRide(canvas) {
       sky.dispose()
       finish.dispose()
       mirror.dispose()
+      probe?.dispose()
       wipeSurfaces()
       renderer.dispose()
     },

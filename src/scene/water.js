@@ -1,11 +1,14 @@
 import * as THREE from 'three'
-import { mirror } from './surfaces.js'
+import { detail, maps, mirror } from './surfaces.js'
 import { FOG, HORIZON } from './sky.js'
 
 // Cartoon lake: flat colour bands, cell-shaped foam lines and a surf line along the shore.
+// In Ultra it is rendered as real water instead, in the same colours.
 export function toonWater(shore, sun) {
   return new THREE.ShaderMaterial({
+    defines: { ULTRA: detail.ultra ? 1 : 0 },
     uniforms: {
+      waves: maps.waves,
       time: { value: 0 },
       shore: { value: shore },
       deep: { value: new THREE.Color('#1ccbf0') },
@@ -28,7 +31,7 @@ export function toonWater(shore, sun) {
       }`,
     fragmentShader: `
       uniform float time, shore, mirrorOn; uniform vec3 deep, mid, light, haze, sun;
-      uniform sampler2D mirrorMap; uniform mat4 mirrorMatrix;
+      uniform sampler2D mirrorMap, waves; uniform mat4 mirrorMatrix;
       varying vec2 w; varying float depth;
       vec2 hash(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
       // Distance to the border between drifting cells
@@ -65,6 +68,30 @@ export function toonWater(shore, sun) {
         // Sun glitter
         vec3 n = normalize(vec3(rip.x * 0.16, 1.0, rip.y * 0.16));
         c += vec3(1.0, 0.93, 0.78) * pow(max(dot(n, normalize(toEye + sun)), 0.0), 420.0) * 5.0;
+        #if ULTRA
+          // Three layers of ripples drift across each other.
+          float calm = 1.0 - smoothstep(40.0, 260.0, depth);
+          vec2 tilt = (texture2D(waves, w / 23.0 + time * vec2(0.012, 0.007)).rg - 0.5) * 0.5
+            + (texture2D(waves, w.yx / 9.0 + time * vec2(-0.02, 0.013)).rg - 0.5) * 0.45 * (0.3 + 0.7 * calm)
+            + (texture2D(waves, w / 3.1 + time * vec2(0.03, -0.035)).rg - 0.5) * 0.3 * calm;
+          n = normalize(vec3(tilt.x, 1.0, tilt.y));
+          float facing = max(dot(n, toEye), 0.0);
+          float fresnel = 0.03 + 0.97 * pow(1.0 - facing, 5.0);
+          // Shallow by the shore, and lit from inside where waves lean toward the sun
+          float shallow = 1.0 - smoothstep(2.0, 46.0, w.y - shore);
+          vec3 body = mix(vec3(0.01, 0.2, 0.36), vec3(0.05, 0.56, 0.66), shallow * 0.8 + 0.12 * swell);
+          body += vec3(0.03, 0.2, 0.2) * max(dot(n.xz, -sun.xz), 0.0) * 1.6;
+          vec3 sky = textureLod(mirrorMap, clamp(q.xy / q.w + tilt * vec2(0.05, 0.11), 0.002, 0.998), 0.8).rgb;
+          sky = mix(mix(vec3(0.3, 0.56, 0.86), haze, pow(1.0 - max(reflect(-toEye, n).y, 0.0), 4.0)), sky, mirrorOn) * vec3(0.8, 0.93, 1.0);
+          // Far waves overlap, so the lake never turns into a perfect mirror.
+          c = mix(body, sky, clamp(min(fresnel, 0.5) + 0.04, 0.0, 1.0));
+          c += vec3(1.0, 0.86, 0.6) * pow(max(dot(n, normalize(toEye + sun)), 0.0), 700.0) * 9.0;
+          float foamy = texture2D(waves, w / 5.0 + time * 0.01).a;
+          float edge = w.y - shore + sin(w.x * 0.7 + time) * 0.25 + sin(w.x * 0.23 - time * 0.6) * 0.5;
+          float wash = fract(time * 0.1), front = 6.0 - wash * 4.8;
+          float foam = smoothstep(1.2, 0.0, abs(edge - front)) * smoothstep(0.0, 0.3, wash) * 0.8 + smoothstep(2.6, 0.8, edge);
+          c = mix(c, vec3(0.93, 0.97, 1.0), clamp(foam, 0.0, 1.0) * smoothstep(0.28, 0.62, foamy + foam * 0.2));
+        #else
         float width = 0.035 + 0.045 * smoothstep(0.1, 0.9, swell);
         c = mix(c, vec3(1.0), (1.0 - smoothstep(width, width + blur, e)) * seen * 0.8);
         // Surf: a solid edge, then a thinner line that rolls in
@@ -74,6 +101,7 @@ export function toonWater(shore, sun) {
         c = mix(c, light, (1.0 - smoothstep(6.8, 7.0, off)) * 0.65);
         c = mix(c, vec3(1.0), (1.0 - smoothstep(0.3, 0.4, abs(off - line))) * smoothstep(0.0, 0.25, roll));
         c = mix(c, vec3(1.0), 1.0 - smoothstep(1.3, 1.4, off));
+        #endif
         c = mix(c, haze, smoothstep(${FOG.map((n) => n.toFixed(1)).join()}, depth));
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>

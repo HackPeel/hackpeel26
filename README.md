@@ -10,17 +10,20 @@ npm run build    # production build in dist/
 
 The page is a ride up the Hazel McCallion Line. Scrolling moves a three.js train through Event, About, History, FAQ and Sponsors. From Sponsors, at Brampton Gateway, a first-person bus trip leads to Join at The Woodlands S.S.
 
-- `src/content.js`: event details, history, sponsors, links and FAQ
+- `src/content.js`: event details, history, sponsors, links and FAQ. Sponsor logos are in `public/sponsors/`
 - `src/App.jsx`: section copy
 - `src/line.js`: the 19 stations and cross streets, and where each section stops
 - `src/glide.js`: scrolling that always lands on a stop
 - `src/scene/`: the 3D world, train, bus, school, sky and camera
   - `surfaces.js`: asphalt, concrete, grass and wall textures, drawn at start-up
   - `life.js`: people, birds, rooftops and street furniture, placed by rules
+  - `billboard.js`: the sponsor boards, drawn from the tiers in `content.js`
   - `mirror.js`: reflections in the lake and wet streets
   - `finish.js`: glow, sunbeams and colour grading
   - `ride.js`: also holds the quality steps, picked by timing the visitor's device
-- `src/Skyline.jsx`: the 2D version shown while 3D loads or when WebGL is unavailable
+  - `enrich.js`, `probe.js`: Ultra only. Surface detail for every material, and the live picture of the city that glass reflects
+- `src/Skyline.jsx`: the 2D version, used for Superlite, while 3D loads and when WebGL is unavailable
+- `src/Graphics.jsx`: the choice of Superlite, Light or Ultra shown before the site opens. The choice is kept in the browser
 
 - `src/account/`: registration form and participant dashboard, served at `/register/` and `/dashboard/`
 - `supabase/`: database tables and access rules, and the function that copies registrations to a Google Sheet

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { lastEventSponsors } from '../content.js'
+import { sponsors } from '../content.js'
+import { billboard } from './billboard.js'
 import { crossStreets, stations, stops } from '../line.js'
 import { assemble, blocks, box, buildingMaterial, cyl, glass, grain, instances, matte, painted, profile, random, soft, textPlane, treeCrown } from './kit.js'
 import { LENGTH, SPACING, at, elevation, heading, ribbon } from './path.js'
@@ -379,7 +380,7 @@ export function buildWorld({ lite, sun }) {
   moving.push(blow)
   const crowns = [3, 8].map((seed) => [treeCrown(seed, false, loose), treeCrown(seed, false, 0, 1)])
   crowns.forEach((c, k) => layered(...c, leaves, trees.filter((_, i) => i % 2 !== k), 85))
-  scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745'), trees)
+  scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745', { userData: { grain: 'bark' } }), trees)
 
   neighbourhoods()
   scatter(unit, matte('#b8cbda'), plant)
@@ -616,7 +617,7 @@ export function buildWorld({ lite, sun }) {
     const plants = green.filter(([d, u]) => !onCrossing(d, 0.5) && !SIDE_STREETS.some((k) => Math.abs(Math.abs(u) - k) < 4.5))
       .map(([d, u]) => ({ p: V(d, u, 0), s: Array(3).fill(range(0.8, 1.5)), r: rand() * 6, c: pick(leaf) }))
     layered(treeCrown(5, true, loose), treeCrown(5, true, 0, 0), leaves, plants, 130, quiet)
-    scatter(cyl(0.14, 0.2, 1.5, 5).translate(0, 0.75, 0), matte('#7a5745'), plants, quiet)
+    scatter(cyl(0.14, 0.2, 1.5, 5).translate(0, 0.75, 0), matte('#7a5745', { userData: { grain: 'bark' } }), plants, quiet)
     const woods = []
     for (let d = -8; d < LENGTH + 210; d += lite ? 14 : 8) {
       for (const side of [-1, 1]) for (const u of [206, 222]) woods.push({ p: V(d, side * (u + range(-5, 5)), -1), s: [range(8, 12), range(5, 9), range(7, 11)], c: pick(leaf.slice(0, 4)) })
@@ -921,16 +922,22 @@ export function buildWorld({ lite, sun }) {
     front.rotation.y = r
     label('Brampton Gateway Terminal', { w: 13, h: 1.2, size: 0.72, bg: '#0f4a80', radius: 0.1 }, d, -17.3, 6.5, r + Math.PI / 2)
 
-    const size = 5
-    const short = { 'McMaster University Faculty of Engineering': 'McMaster Engineering', 'The Woodlands Secondary School': 'The Woodlands SS' }
-    const boards = [['#0f4a80', '#7fd0ff'], ['#7fd0ff', '#0f4a80'], ['#0f4a80', '#7fd0ff']]
-    boards.forEach(([bg, fg], i) => {
-      const names = lastEventSponsors.slice(i * size, i * size + size).map((n) => short[n] ?? n)
-      const turn = r + Math.PI / 2 - 0.42
-      const face = label(names.join('\n'), { w: 10, h: 6.2, bg, fg, size: 0.115, radius: 0.03, font: '#px "Dela Gothic One"' }, d - 11.4 + i * 11.4, -21, 10.4, turn)
+    // One board per tier, stacked two by two over the roof
+    const turn = r + Math.PI / 2 - 0.42
+    const wide = 12.2
+    sponsors.forEach((tier, i) => {
+      const top = i < 2
+      const high = top ? 6.4 : 5.2
+      const face = billboard(tier, wide, high)
+      face.position.copy(V(d + 1.2, -21, top ? 16.3 : 9.9))
+      face.rotation.y = turn
+      // Side by side on one plane, so neither covers the other
+      face.translateX((i % 2 ? 0.5 : -0.5) * (wide + 0.7))
+      root.add(face)
+      const legs = top ? 1 : 1.6
       const frame = add(new THREE.Mesh(assemble([
-        [soft(10.6, 6.8, 0.5, 0.2), '#ffffff', [0, 0, -0.3]],
-        ...[-3.4, 3.4].map((x) => [box(0.35, 1.6, 0.35), '#3f6080', [x, -3.8, -0.4]]),
+        [soft(wide + 0.6, high + 0.6, 0.5, 0.2), '#ffffff', [0, 0, -0.3]],
+        ...[-4, 4].map((x) => [box(0.35, legs, 0.35), '#3f6080', [x, -(high + legs) / 2, -0.4]]),
       ]), paint))
       frame.position.copy(face.position)
       frame.rotation.y = turn

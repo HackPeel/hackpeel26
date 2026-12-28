@@ -31,22 +31,46 @@ export const history = [
   { when: 'May 2027', what: 'The next one is Sunday, May 2.' },
 ]
 
-export const lastEventSponsors = [
-  'The Woodlands Secondary School',
-  'McMaster University Faculty of Engineering',
-  'ElevenLabs',
-  'Featherless',
-  'Code Crafters',
-  '.xyz',
-  'Interview Cake',
-  'Windscribe',
-  "Let's Roam",
-  'Blueprint.io',
-  'Art of Problem Solving',
-  'Anakin',
-  'Kariaa',
-  'probe0',
-  'PCBWay',
+// Logos are in public/sponsors. `dark` tiers have white logos, so they sit on navy.
+// `symbol` marks a logo that doesn't include the sponsor's name.
+export const sponsors = [
+  {
+    tier: 'Platinum',
+    dark: true,
+    members: [
+      { name: 'The Woodlands Secondary School', logo: '/sponsors/woodlands.webp' },
+      { name: 'McMaster University: Faculty of Engineering', logo: '/sponsors/mcmaster.webp' },
+      { name: 'ElevenLabs', logo: '/sponsors/elevenlabs.webp' },
+    ],
+  },
+  {
+    tier: 'Gold',
+    dark: true,
+    members: [
+      { name: 'Featherless', logo: '/sponsors/featherless.webp' },
+      { name: 'Code Crafters', logo: '/sponsors/code-crafters.webp', symbol: true },
+      { name: '.xyz', logo: '/sponsors/xyz.webp' },
+      { name: 'Interview Cake', logo: '/sponsors/interview-cake.webp', symbol: true },
+    ],
+  },
+  {
+    tier: 'Silver',
+    members: [
+      { name: 'Windscribe', logo: '/sponsors/windscribe.webp', symbol: true },
+      { name: 'Let’s Roam', logo: '/sponsors/lets-roam.webp' },
+      { name: 'Blueprint.io', logo: '/sponsors/blueprint.webp', symbol: true },
+      { name: 'Art of Problem Solving', logo: '/sponsors/aops.webp' },
+    ],
+  },
+  {
+    tier: 'Bronze',
+    members: [
+      { name: 'Anakin', logo: '/sponsors/anakin.webp', symbol: true },
+      { name: 'Kariaa', logo: '/sponsors/kariaa.webp' },
+      { name: 'probe0' },
+      { name: 'PCBWay', logo: '/sponsors/pcbway.webp' },
+    ],
+  },
 ]
 
 export const faqs = [

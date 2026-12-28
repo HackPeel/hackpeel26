@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import Graphics, { savedGraphics } from './Graphics.jsx'
 import LineMap from './LineMap.jsx'
 import Ride from './Ride.jsx'
-import { eventFacts, faqs, history, lastEventSponsors, links, perks } from './content.js'
+import { eventFacts, faqs, history, links, perks, sponsors } from './content.js'
 import { LAST_STATION, MAP_END, TRANSFER, stationAt, stations, tripAt } from './line.js'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
@@ -24,6 +25,7 @@ function Stop({ id, name, children }) {
 export default function App() {
   const still = useSyncExternalStore(watchCalm, () => calm.matches)
   const [current, setCurrent] = useState(0)
+  const [graphics, setGraphics] = useState(savedGraphics)
   const track = useRef(null)
 
   // Links such as /#faq load before the sections exist, so jump there once they do.
@@ -47,7 +49,8 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#about">Skip to content</a>
-      <Ride still={still} onMove={move} onStop={setCurrent} />
+      {!graphics && <Graphics onPick={setGraphics} />}
+      <Ride key={graphics} graphics={graphics} still={still} onMove={move} onStop={setCurrent} />
       <LineMap current={current} trackRef={track} />
 
       <main>
@@ -116,12 +119,23 @@ export default function App() {
         </Stop>
 
         <Stop id="sponsors" name="Sponsors">
-          <h2 id="sponsors-title">Thank you to the sponsors of our last event</h2>
-          <ul className="sponsors">
-            {lastEventSponsors.map((name) => <li key={name}>{name}</li>)}
-          </ul>
-          <h3>Sponsor May 2</h3>
-          <p>Sponsors help keep hack::peel free for every student. Write to us and we’ll send the details.</p>
+          <h2 id="sponsors-title">Thank you to our sponsors</h2>
+          <p>They help keep May 2 free for every student. They backed our last event too, in December 2026.</p>
+          {sponsors.map(({ tier, dark, members }) => (
+            <div key={tier} className="tier" data-tier={tier.toLowerCase()} data-dark={dark}>
+              <h3>{tier}</h3>
+              <ul>
+                {members.map(({ name, logo }) => (
+                  <li key={name}>
+                    <span className="logo">{logo ? <img src={logo} alt="" /> : <b aria-hidden="true">{name}</b>}</span>
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <h3>Want to join them?</h3>
+          <p>Write to us and we’ll send the details.</p>
           <a className="button" href={`${links.email}?subject=Sponsoring%20hack%3A%3Apeel`}>Email us about sponsoring</a>
         </Stop>
 
@@ -146,6 +160,7 @@ export default function App() {
                 <li><a href={links.linktree}>Linktree</a></li>
                 <li><a href={links.conduct}>Code of conduct</a></li>
                 <li><a href={links.privacy}>Privacy</a></li>
+                <li><button type="button" onClick={() => setGraphics(null)}>Change graphics</button></li>
               </ul>
               <p>
                 This page is a tribute to the Hazel McCallion Line, which is still being built.

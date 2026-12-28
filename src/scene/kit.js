@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { maps } from './surfaces.js'
+import { detail, maps, probe, probeCode } from './surfaces.js'
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export function random(seed) {
@@ -82,19 +82,27 @@ export function profile(shape, width, bevel, steps = 3) {
 // lamps: whether some rooms have the lights on
 export function buildingMaterial(lamps = true) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8 })
+  const { ultra } = detail
+  m.userData.rich = true
   m.onBeforeCompile = (shader) => {
     shader.uniforms.plaster = maps.plaster
+    if (ultra) Object.assign(shader.uniforms, { probeFrom: probe.from, probeTo: probe.to, probeFade: probe.fade, probeAt: probe.at })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        varying vec3 vP; varying vec3 vN; varying float vSeed; varying vec3 vS; varying float vBase;`)
+        varying vec3 vP; varying vec3 vN; varying float vSeed; varying vec3 vS; varying float vBase; varying vec3 vRay;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vP = position * vS; vN = normal; vBase = instanceMatrix[3].y;
+        // The line of sight, turned to match the building
+        vec3 sight = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz - cameraPosition;
+        vRay = vec3(dot(sight, instanceMatrix[0].xyz) / vS.x, dot(sight, instanceMatrix[1].xyz) / vS.y, dot(sight, instanceMatrix[2].xyz) / vS.z);
         vSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.98, 78.23))) * 437.5);`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vP; varying vec3 vN; varying float vSeed; varying vec3 vS; varying float vBase;
+        varying vec3 vRay;
         uniform sampler2D plaster;
+        ${ultra ? probeCode : ''}
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float band(float f, float a, float b, float w) { return smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -134,6 +142,32 @@ export function buildingMaterial(lamps = true) {
         float stone = band(f.x, 0.13, 0.87, w.x) * (band(f.y, 0.13, 0.24, w.y) + band(f.y, 0.82, 0.92, w.y)) * (1.0 - far) * (1.0 - shop);
         clay = mix(clay, vec3(0.78, 0.74, 0.68), clamp(stone, 0.0, 1.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, clay, brick * wall);
+        ${ultra ? `
+        // Fine grain up close, and rain marks running down from each sill
+        float near = 1.0 - smoothstep(14.0, 50.0, length(vViewPosition));
+        vec4 pores = texture2D(plaster, vec2(side, vP.y) / 0.83 + 0.3);
+        diffuseColor.rgb *= 1.0 + (pores.a - 0.47) * 0.7 * near * wall;
+        float drip = smoothstep(0.45, 0.75, texture2D(plaster, vec2(side / 1.1, vP.y / 19.0) + vSeed).a) * smoothstep(edge.z, 0.0, f.y);
+        diffuseColor.rgb *= 1.0 - 0.3 * drip * wall * (1.0 - far);
+        // A room behind every window: follow the line of sight in until it meets a wall, the floor or the ceiling.
+        float tall = mix(1.15, 2.3, shop);
+        vec3 room = vec3(bay, tall, mix(1.7, 3.2, shop));
+        vec3 enter = vec3(f.x * bay, mix(f.y * 1.15, vP.y, shop), 0.0);
+        vec3 going = vec3(alongZ ? vRay.z : vRay.x, vRay.y, max(-(alongZ ? vRay.x * vN.x : vRay.z * vN.z), 1e-3));
+        going.xy += (1.0 - step(1e-4, abs(going.xy))) * 1e-4;
+        vec3 hits = (step(0.0, going) * room - enter) / going;
+        float reach = min(hits.x, min(hits.y, hits.z));
+        vec3 spot = (enter + going * reach) / room;
+        float taste = fract(roll * 31.7);
+        vec3 decor = mix(vec3(0.62, 0.55, 0.46), mix(vec3(0.42, 0.55, 0.66), vec3(0.75, 0.72, 0.66), step(0.5, taste)), step(0.3, taste));
+        // Shelves or desks on the back wall
+        if (reach == hits.z) decor *= 0.75 + 0.35 * step(0.45, hash(floor(spot.xy * vec2(5.0, 4.0)) + floor(g))) * step(spot.y, 0.7);
+        if (reach == hits.y) decor = going.y > 0.0 ? vec3(0.8) + 1.6 * band(spot.x, 0.35, 0.65, 0.03) * band(spot.z, 0.2, 0.8, 0.03) * step(0.45, roll) : vec3(0.34, 0.26, 0.2);
+        decor *= mix(1.0, 0.32, clamp(spot.z, 0.0, 1.0)) * 0.5;
+        // Some blinds are down, each to its own height.
+        float blind = step(0.62, taste) * step(mix(0.35, 0.85, fract(roll * 7.3)), f.y) * (1.0 - shop);
+        decor = mix(decor, vec3(0.74, 0.72, 0.68) * (0.75 + 0.25 * step(0.4, fract(f.y * 14.0))), blind);
+        tint = mix(tint * 0.75, decor * vec3(0.72, 0.9, 1.0), 0.72 * (1.0 - far));` : ''}
         // Shade under each window head reads as depth
         float head = smoothstep(edge.w - 0.22, edge.w, f.y) * (1.0 - far) * (1.0 - shop);
         diffuseColor.rgb = mix(diffuseColor.rgb, tint * (1.0 - head * 0.6), pane);
@@ -161,9 +195,22 @@ export function buildingMaterial(lamps = true) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * lamp * 1.9;`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        metalnessFactor = mix(metalnessFactor, 0.62, pane);`)
+        metalnessFactor = mix(metalnessFactor, ${ultra ? '0.0' : '0.62'}, pane);`)
+    if (ultra) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        {
+          // Glass reflects the street and sky around it, more so at a glancing angle.
+          vec3 toEye = normalize(vViewPosition);
+          float graze = pow(1.0 - saturate(dot(toEye, normal)), 5.0);
+          float shine = mix(mix(0.3, 0.5, curtain), 0.96, graze) * pane;
+          // Towers have a blue coating, which colours what they mirror.
+          vec3 coat = mix(vec3(0.8, 0.92, 1.0), mix(vec3(0.3, 0.56, 0.88), vec3(0.42, 0.72, 0.95), vSeed), 1.0 - brick * wall) * mix(1.0, 0.82 + 0.36 * roll, 1.0 - far);
+          outgoingLight = mix(outgoingLight, cityAt(normal, toEye, 0.3 + far * 1.5) * mix(coat, vec3(1.0), graze), shine * probeOn());
+        }
+        #include <opaque_fragment>`)
+    }
   }
-  m.customProgramCacheKey = () => `facade ${lamps}`
+  m.customProgramCacheKey = () => `facade ${lamps} ${ultra}`
   return m
 }
 
