@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { maps } from './surfaces.js'
 import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export function random(seed) {
@@ -78,9 +79,11 @@ export function profile(shape, width, bevel, steps = 3) {
 // Facades are drawn in the shader, so one box draws the whole city.
 // Each building is a glass curtain wall, a balcony slab block or a punched-window block.
 // Warm wall colours (much more red than blue) are drawn as brick.
-export function buildingMaterial() {
+// lamps: whether some rooms have the lights on
+export function buildingMaterial(lamps = true) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8 })
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.plaster = maps.plaster
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec3 vP; varying vec3 vN; varying float vSeed; varying vec3 vS; varying float vBase;`)
@@ -91,6 +94,7 @@ export function buildingMaterial() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vP; varying vec3 vN; varying float vSeed; varying vec3 vS; varying float vBase;
+        uniform sampler2D plaster;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float band(float f, float a, float b, float w) { return smoothstep(a - w, a + w, f) * (1.0 - smoothstep(b - w, b + w, f)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -99,6 +103,9 @@ export function buildingMaterial() {
         float side = alongZ ? vP.z : vP.x;
         float span = alongZ ? vS.z : vS.x;
         float brick = step(diffuseColor.b * 1.9, diffuseColor.r);
+        // Stucco and concrete grain
+        vec4 skin = texture2D(plaster, (wall > 0.5 ? vec2(side, vP.y) : vP.xz) / 3.1 + vSeed);
+        diffuseColor.rgb *= skin.a * 2.0;
         float curtain = step(vSeed, 0.42) * (1.0 - brick);
         float ribbon = step(0.42, vSeed) * step(vSeed, 0.72) * (1.0 - brick);
         float bay = span / max(floor(span / mix(1.5, 1.1, curtain)), 1.0);
@@ -130,13 +137,33 @@ export function buildingMaterial() {
         // Shade under each window head reads as depth
         float head = smoothstep(edge.w - 0.22, edge.w, f.y) * (1.0 - far) * (1.0 - shop);
         diffuseColor.rgb = mix(diffuseColor.rgb, tint * (1.0 - head * 0.6), pane);
+        float lamp = ${lamps ? 'pane' : '0.0'} * step(0.972, roll) * (1.0 - far) * (1.0 - shop);
         // Contact shading at the base
         diffuseColor.rgb *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 4.5, vP.y + vBase)), wall);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.07 + roll * 0.08, pane);`)
+        roughnessFactor = mix(mix(skin.b, 0.92 - 0.12 * mortar, brick * wall), 0.05 + roll * 0.08, pane);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (wall > 0.5) {
+          vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          // Along the wall, the way side grows
+          vec3 along = normalize(cross(up, normal)) * (alongZ ? -sign(vN.x) : sign(vN.z));
+          vec2 lean = (skin.rg - 0.5) * 0.7 * (1.0 - pane);
+          // Rounded brick edges
+          vec2 b = fract(course);
+          lean += brick * close * (1.0 - pane) * 0.55 * vec2(smoothstep(0.86, 1.0, b.x) - smoothstep(0.14, 0.0, b.x), smoothstep(0.74, 1.0, b.y) - smoothstep(0.26, 0.0, b.y));
+          // Window reveals: the frame turns in toward the glass
+          vec2 rim = vec2(band(f.x, edge.x - 0.05, edge.x, w.x) - band(f.x, edge.y, edge.y + 0.05, w.x), band(f.y, edge.z - 0.06, edge.z, w.y) - band(f.y, edge.w, edge.w + 0.05, w.y));
+          lean += rim * 0.8 * (1.0 - far) * (1.0 - shop) * (1.0 - pane);
+          // No two panes sit perfectly flat, so each reflects a slightly different piece of sky.
+          lean += (vec2(roll, fract(roll * 57.0)) - 0.5) * 0.05 * pane * (1.0 - far);
+          normal = normalize(normal + along * lean.x + up * lean.y);
+        }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * lamp * 1.9;`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         metalnessFactor = mix(metalnessFactor, 0.62, pane);`)
   }
+  m.customProgramCacheKey = () => `facade ${lamps}`
   return m
 }
 
@@ -227,9 +254,9 @@ function looseLeaves(rand, lumps, perLump) {
   return g
 }
 
-export function treeCrown(seed, far, leaves = 0) {
+export function treeCrown(seed, far, leaves = 0, detail = far ? 1 : 2) {
   const lumps = [[0, 2.5, 0, 1.15], [0.75, 2.2, 0.2, 0.8], [-0.65, 2.3, 0.4, 0.8], [0.1, 2.2, -0.75, 0.82], [0.1, 3.4, 0.05, 0.85], [-0.35, 3, -0.4, 0.7]].slice(0, far ? 2 : 6)
-  return crown(seed, lumps, far ? 1 : 2, leaves, [1.3, 4])
+  return crown(seed, lumps, detail, leaves, [1.3, 4])
 }
 
 export function textPlane(text, { w, h, bg, fg = '#ffffff', size = 0.56, radius = 0, res = 1024, font = '700 #px "Space Grotesk Variable"', edge }) {

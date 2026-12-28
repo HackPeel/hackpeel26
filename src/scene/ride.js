@@ -3,12 +3,18 @@ import { LAST_STATION, TRANSFER, stationAt, tripAt } from '../line.js'
 import { buildBus } from './bus.js'
 import { SPACING, at, elevation } from './path.js'
 import { buildRoute, bySchool } from './route.js'
+import { createFinish } from './finish.js'
+import { PLAIN, createMirror } from './mirror.js'
+import { mirror as reflection, paintSurfaces } from './surfaces.js'
 import { FOG, HORIZON, buildSky } from './sky.js'
 import { buildTrain } from './train.js'
 import { walkOff, walkOn } from './walk.js'
 import { buildWorld } from './world.js'
 
 const SUN = new THREE.Vector3(52, 62, 26)
+// Heights of the two mirrors
+const LAKE = -1.1
+const STREET = 0.05
 
 // Camera and target offsets from the train at each stop.
 const shots = [
@@ -25,11 +31,29 @@ const arrival = {
   look: bySchool(-8, 4.4, 9),
 }
 
+// Quality steps from best to fastest. The device's own speed picks where to start, and it keeps adjusting while the page is open.
+// ratio: pixels per CSS pixel. mirror: size of the reflection image. steps: sunbeam samples.
+const LADDER = [
+  { ratio: 2, samples: 4, mirror: 0.5, steps: 16, bloom: true },
+  { ratio: 1.5, samples: 4, mirror: 0.5, steps: 16, bloom: true },
+  { ratio: 1.25, samples: 4, mirror: 0.45, steps: 14, bloom: true },
+  { ratio: 1, samples: 4, mirror: 0.4, steps: 12, bloom: true },
+  { ratio: 1, samples: 2, mirror: 0.3, steps: 10, bloom: true },
+  { ratio: 0.85, samples: 2, mirror: 0.3, steps: 8, bloom: true },
+  { ratio: 0.85, samples: 2, mirror: 0, steps: 8, bloom: true },
+  { ratio: 0.7, samples: 2, mirror: 0, steps: 0, bloom: false },
+]
+// Milliseconds a frame may take while choosing. That is over the 16.7 of 60 frames a second, because this timing
+// waits for the processor and the graphics chip in turn, and in normal running they overlap.
+const BUDGET = 18
+// City Centre has the most to draw, so it is the stop used for timing.
+const HEAVIEST = 2
+
 const { clamp, lerp, smoothstep } = THREE.MathUtils
 
 export function createRide(canvas) {
   const lite = matchMedia('(max-width: 52rem), (pointer: coarse)').matches
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.shadowMap.enabled = !lite
   renderer.shadowMap.type = THREE.PCFShadowMap
@@ -41,7 +65,9 @@ export function createRide(canvas) {
   scene.environmentIntensity = 0.75
   scene.fog = new THREE.Fog(HORIZON, ...FOG)
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900)
-  const world = buildWorld({ lite })
+  camera.layers.enable(PLAIN)
+  const wipeSurfaces = paintSurfaces(renderer, lite ? 256 : 512)
+  const world = buildWorld({ lite, sun: SUN })
   const train = buildTrain()
   const bus = buildBus()
   const route = buildRoute()
@@ -54,10 +80,23 @@ export function createRide(canvas) {
   sun.shadow.normalBias = 0.1
   sun.shadow.bias = -0.0004
   scene.add(sun, sun.target)
+  const finish = createFinish(renderer, sun, SUN)
+  const mirror = createMirror(renderer)
 
+  // Skip steps sharper than the screen. Phones keep to 1.5 pixels per CSS pixel.
+  const sharpest = Math.min(devicePixelRatio, lite ? 1.5 : 2)
+  const ladder = LADDER.filter((q, i) => q.ratio <= sharpest || i > 2)
+  let level = 0
   let time = 6
-  let ratio = Math.min(devicePixelRatio, lite ? 1.5 : 2)
-  let slow = 0
+  let late = 0
+  let frames = 0
+  let spent = 0
+  let rest = 0
+  let smooth = 0
+  let best = 0
+  let trial = null
+  let playing = false
+  let turn = 0
   const here = new THREE.Vector3()
   const look = new THREE.Vector3()
   const from = new THREE.Vector3()
@@ -65,8 +104,56 @@ export function createRide(canvas) {
   const eye = new THREE.Vector3()
   const gaze = new THREE.Vector3()
   const bend = new THREE.Vector3()
+  const anchor = new THREE.Vector3()
   const size = { w: 1, h: 1, fov: 42 }
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
+
+  const fit = () => {
+    const { w, h } = size
+    const q = ladder[level]
+    renderer.setPixelRatio(Math.min(q.ratio, sharpest))
+    renderer.setSize(w, h, false)
+    const { width, height } = renderer.domElement
+    finish.resize(width, height, q.samples)
+    if (q.mirror) mirror.resize(width * q.mirror, height * q.mirror)
+  }
+
+  // Every 90 frames, trade quality for smoothness if many arrived late, or try a step up after a long smooth stretch.
+  // Some devices cap the frame rate, to save power for example. There, lower quality gains nothing, so it is put back.
+  const govern = (dt) => {
+    if (!dt || rest-- > 0) return
+    frames++
+    spent += dt
+    if (dt > 0.021) late++
+    if (frames < 90) return
+    const pace = spent / frames
+    const slow = late > 20
+    // Under a cap every frame is late, by the same amount. An overloaded device only misses some.
+    const capped = late > 86
+    frames = late = spent = 0
+    smooth = slow ? 0 : smooth + 1
+    // After a smooth minute, whatever slowed things down has likely passed.
+    if (smooth > 40) best = 0
+    if (trial && capped && pace > trial.pace * 0.9) {
+      level = trial.level
+      trial = null
+      rest = 1800
+      fit()
+      return
+    }
+    trial = null
+    if (slow && level < ladder.length - 1) {
+      // Do not climb straight back to a step that proved too slow.
+      best = level + 1
+      trial = capped ? { level, pace } : null
+      level = Math.min(level + (capped ? 2 : 1), ladder.length - 1)
+      fit()
+    } else if (smooth >= 4 && level > best) {
+      smooth = 0
+      level--
+      fit()
+    }
+  }
 
   // inside: 0 outdoors, 1 in the bus seat
   const lens = (inside) => {
@@ -135,10 +222,37 @@ export function createRide(canvas) {
     return 1 - k
   }
 
-  return {
+  const ride = {
+    warm: () => finish.warm(scene, camera),
+    // Time a few frames at each step until one is quick enough. Runs before the scene is shown.
+    async tune() {
+      const gl = renderer.getContext()
+      const pixel = new Uint8Array(4)
+      const time = () => {
+        const start = performance.now()
+        // Two frames, because some work alternates between them
+        for (let i = 0; i < 2; i++) {
+          playing = true
+          ride.render(HEAVIEST)
+        }
+        // Reading a pixel back waits for the GPU to finish.
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+        return (performance.now() - start) / 2
+      }
+      time()
+      while (level < ladder.length - 1) {
+        time()
+        const cost = Math.min(time(), time(), time())
+        if (cost < BUDGET) break
+        level = Math.min(level + (cost > BUDGET * 2 ? 2 : 1), ladder.length - 1)
+        fit()
+        await new Promise((done) => setTimeout(done))
+      }
+    },
     render(p) {
       const d = Math.min(stationAt(p), LAST_STATION) * SPACING
       train.place(d)
+      world.follow(bus.group.position.z < 0 && p > TRANSFER ? -bus.group.position.z : d)
       at(d, 0, elevation(d), here)
       rail(Math.min(p, TRANSFER))
       const inside = road(clamp(p - TRANSFER, 0, 1))
@@ -147,20 +261,34 @@ export function createRide(canvas) {
       camera.position.y = Math.max(camera.position.y - pointer.y * 1.1 * sway, 1.6)
       lens(smoothstep(inside, 0.5, 1))
       camera.lookAt(look)
-      sun.position.copy(SUN).multiplyScalar(1.5).add(here)
-      sun.target.position.copy(here)
+      // Move the shadow in whole steps, so its edges hold still while the train moves.
+      anchor.copy(here).divideScalar(4).round().multiplyScalar(4)
+      sun.position.copy(SUN).multiplyScalar(1.5).add(anchor)
+      sun.target.position.copy(anchor)
       scene.backgroundRotation.y = time * 0.002
-      renderer.render(scene, camera)
+      camera.updateMatrixWorld()
+      const q = ladder[level]
+      // The lake reflects at Port Credit and the wet streets everywhere else. One plane at a time.
+      const lake = 1 - smoothstep(d, 8, 16)
+      const street = smoothstep(d, 16, 26)
+      reflection.lake.value = q.mirror ? lake : 0
+      reflection.road.value = q.mirror ? street : 0
+      // While moving, reflections and shadows take turns: each is one frame old at most.
+      const share = playing && level > 0
+      turn = 1 - turn
+      playing = false
+      renderer.shadowMap.autoUpdate = !lite && (!share || turn === 0)
+      if (q.mirror && lake + street > 0 && (!share || turn === 1)) {
+        world.cull(camera.position, 0.6)
+        mirror.render(scene, camera, lake > 0 ? LAKE : STREET)
+      }
+      world.cull(camera.position, 1)
+      finish.render(scene, camera, q)
     },
     advance(dt) {
       time += dt
-      // Trade resolution for smoothness when frames keep arriving late.
-      slow = Math.max(slow + (dt > 0.021 && dt < 0.1 ? 1 : -1), 0)
-      if (slow > 24 && ratio > 1) {
-        ratio = Math.max(ratio * 0.8, 1)
-        slow = 0
-        renderer.setPixelRatio(ratio)
-      }
+      playing = true
+      govern(dt)
       pointer.x += (pointer.tx - pointer.x) * Math.min(dt * 3, 1)
       pointer.y += (pointer.ty - pointer.y) * Math.min(dt * 3, 1)
       world.tick(time)
@@ -170,10 +298,9 @@ export function createRide(canvas) {
       pointer.ty = y
     },
     resize(w, h) {
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(w, h, false)
       // Narrow screens get a wider lens so the train still fits.
       Object.assign(size, { w, h, fov: clamp(42 * (1.3 / (w / h)) ** 0.45, 42, 66) })
+      fit()
     },
     dispose() {
       scene.traverse((o) => {
@@ -183,7 +310,11 @@ export function createRide(canvas) {
         o.material?.dispose()
       })
       sky.dispose()
+      finish.dispose()
+      mirror.dispose()
+      wipeSurfaces()
       renderer.dispose()
     },
   }
+  return ride
 }

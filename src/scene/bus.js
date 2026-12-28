@@ -110,6 +110,8 @@ export function buildBus() {
     const plane = textPlane(text, { w, h, bg: '#07263f', fg: GOLD, size: 0.8, radius: 0.1, font: LED })
     plane.position.set(x, y, z)
     plane.rotation.y = r
+    // LEDs, so bright enough to glow
+    plane.material.color.setScalar(2.4)
     group.add(plane)
   }
   sign('The Woodlands', 2.1, 0.32, 0, 2.9, FRONT - 0.05, Math.PI)

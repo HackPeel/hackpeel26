@@ -15,6 +15,11 @@ The page is a ride up the Hazel McCallion Line. Scrolling moves a three.js train
 - `src/line.js`: the 19 stations and cross streets, and where each section stops
 - `src/glide.js`: scrolling that always lands on a stop
 - `src/scene/`: the 3D world, train, bus, school, sky and camera
+  - `surfaces.js`: asphalt, concrete, grass and wall textures, drawn at start-up
+  - `life.js`: people, birds, rooftops and street furniture, placed by rules
+  - `mirror.js`: reflections in the lake and wet streets
+  - `finish.js`: glow, sunbeams and colour grading
+  - `ride.js`: also holds the quality steps, picked by timing the visitor's device
 - `src/Skyline.jsx`: the 2D version shown while 3D loads or when WebGL is unavailable
 
 - `src/account/`: registration form and participant dashboard, served at `/register/` and `/dashboard/`

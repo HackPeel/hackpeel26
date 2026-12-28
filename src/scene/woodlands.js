@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import { assemble, box, buildingMaterial, cyl, glass, instances, random, soft, treeCrown, matte } from './kit.js'
+import { assemble, box, buildingMaterial, cyl, glass, instances, random, soft, matte } from './kit.js'
 import { leafy } from './foliage.js'
 import { SCHOOL, SCHOOL_TURN, STEELES, bySchool } from './route.js'
 import { heading } from './path.js'
 
 // The Woodlands Secondary School and the road that leads to it.
 // In the model x runs north along the front and z points east, toward the bus loop and the road.
-export function buildWoodlands({ V, add, model, label, scatter, strip, paint, leaf, foliage, open, crossings, lite }) {
+export function buildWoodlands({ V, layered, crowns, asphalt, paving, add, model, label, scatter, strip, paint, leaf, foliage, open, crossings, lite }) {
   const { d, u } = SCHOOL
   const r = SCHOOL_TURN
   const rand = random(3225)
@@ -18,19 +18,27 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
   // The road itself is one of the city's side streets. Its sidewalks break at every cross street.
   const near = crossings.filter((c) => c > d - 80 && c <= STEELES)
   const walk = (u0, u1, breaks) => {
-    for (let i = 0; i < breaks.length - 1; i++) strip(u0, u1, 0.07, '#e6eef3', breaks[i][1], breaks[i + 1][0])
+    for (let i = 0; i < breaks.length - 1; i++) strip(u0, u1, 0.07, '#e6eef3', breaks[i][1], breaks[i + 1][0], paving)
   }
   const gaps = near.map((c) => [c - 4.5, c + 4.5])
   walk(-61, -60.2, gaps)
   walk(-67.8, -67, [...gaps.filter(([a]) => Math.abs(a - d) > 50), [d - 12, d + 12]].sort((a, b) => a[0] - b[0]))
-  model([
+  const lay = (parts, material) => {
+    const mesh = add(new THREE.Mesh(assemble(parts), material), { cast: false, mirrored: false })
+    material.vertexColors = true
+    mesh.position.copy(V(d, u, 0))
+    mesh.rotation.y = r
+  }
+  lay([
     [box(24, 0.04, 34.6), '#e6eef3', [0, 0.05, 39.3]],
+    // Walk from the loop to the doors
+    [box(16, 0.06, 16), '#e6eef3', [0, 0.04, 16]],
+  ], paving('#ffffff'))
+  lay([
     [box(15, 0.05, 34.6), road, [0, 0.07, 40.9]],
     ...[34, 39.4, 44.8, 50.2].map((z) => [box(0.16, 0.02, 3), '#ffffff', [3.2, 0.11, z]]),
     ...Array.from({ length: 11 }, (_, i) => [box(0.6, 0.02, 2.4), '#ffffff', [i * 1.3 - 6.5, 0.11, 26.4]]),
-    // Walk from the loop to the doors
-    [box(16, 0.06, 16), '#e6eef3', [0, 0.04, 16]],
-  ], d, u, 0, Math.PI / 2)
+  ], asphalt('#ffffff'))
 
   // Two-storey brick wings. The facade shader draws storeys 1.15 high, so the mesh is scaled up to 3 per storey.
   const K = 2.6
@@ -44,7 +52,7 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
     at(-40, -2, 14, 7.7, 20, '#b76a4b'),
     at(38, -5, 10, 7.7, 18, '#b76a4b'),
   ]
-  const walls = instances(box(1, 1, 1).translate(0, 0.5, 0), buildingMaterial(), wings)
+  const walls = instances(box(1, 1, 1).translate(0, 0.5, 0), buildingMaterial(false), wings)
   walls.scale.setScalar(K)
   walls.castShadow = walls.receiveShadow = true
   school.add(walls)
@@ -99,7 +107,7 @@ export function buildWoodlands({ V, add, model, label, scatter, strip, paint, le
     for (const uu of [-57.6, -70.4]) if (open(dd, uu, 1.6)) tree(dd, uu)
   }
   for (let i = 0; i < 46; i++) tree(range(d - 50, d + 50), range(-196, -146), range(1.2, 2))
-  scatter(treeCrown(3, false, lite ? 0 : 26), leafy(0.008), trees)
+  layered(...crowns[0], leafy(0.008), trees, 85)
 
   // Free ground around the school: off the building, the beds, the loop and the walk
   const lawn = (dd, uu, pad) => {

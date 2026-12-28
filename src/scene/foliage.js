@@ -7,7 +7,8 @@ import { crown, random } from './kit.js'
 const wind = { value: 0 }
 export const blow = (t) => { wind.value = t }
 
-export function leafy(sway, extra) {
+// reach: plants shrink into the ground before this distance, where they stop being drawn.
+export function leafy(sway, extra, reach = 0) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, ...extra })
   m.onBeforeCompile = (shader) => {
     shader.uniforms.wind = wind
@@ -18,9 +19,10 @@ export function leafy(sway, extra) {
           vec2 root = instanceMatrix[3].xz;
           float gust = sin(wind * 1.7 + root.x * 0.31 + root.y * 0.23) + 0.5 * sin(wind * 3.9 + root.x * 0.9 + position.x * 2.0);
           transformed.xz += vec2(gust, gust * 0.6) * position.y * ${sway.toFixed(3)};
+          ${reach ? `transformed *= 1.0 - smoothstep(${(reach * 0.6).toFixed(1)}, ${reach.toFixed(1)}, distance(root, cameraPosition.xz));` : ''}
         #endif`)
   }
-  m.customProgramCacheKey = () => `leafy ${sway}`
+  m.customProgramCacheKey = () => `leafy ${sway} ${reach}`
   return m
 }
 
@@ -102,9 +104,11 @@ export function buildFoliage({ V, scatter, lite }) {
     shrub: (d, u, s = range(0.7, 1.1)) => put(bushes, d, u, s, pick(shrubs)),
     draw() {
       const lumps = [[0, 0.5, 0, 0.62], [0.52, 0.36, 0.16, 0.44], [-0.44, 0.38, -0.2, 0.46]]
-      scatter(tuft(lite ? 5 : 7), leafy(0.12), grass, { cast: false })
-      scatter(blossoms(), leafy(0.12, { roughness: 0.7 }), flowers, { cast: false })
-      scatter(crown(9, lumps, 1, lite ? 0 : 16, [0, 1.1]), leafy(0.03), bushes)
+      const reach = lite ? 90 : 130
+      const near = { cast: false, mirrored: false, reach }
+      scatter(tuft(lite ? 5 : 7), leafy(0.12, {}, reach), grass, near, 40)
+      scatter(blossoms(), leafy(0.12, { roughness: 0.7 }, reach), flowers, near, 40)
+      scatter(crown(9, lumps, 1, lite ? 0 : 16, [0, 1.1]), leafy(0.03), bushes, { mirrored: false, reach: 260 })
     },
   }
 }

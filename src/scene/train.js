@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { assemble, box, cyl, glass, painted, profile, soft } from './kit.js'
+import { assemble, box, cyl, glass, profile, soft } from './kit.js'
+import { lit } from './life.js'
 import { at, elevation, heading } from './path.js'
 
 const L = 4.9
@@ -39,10 +40,10 @@ function windshield() {
 
 export function buildTrain() {
   const group = new THREE.Group()
-  const paint = painted()
-  paint.roughness = 0.28
+  // Lacquered paint: a clear coat over the colour
+  const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06 })
   const pane = glass('#0d2238', { roughness: 0.05 })
-  const lamp = new THREE.MeshBasicMaterial({ color: '#ffffff' })
+  const lamp = lit('#fff6e0', 3.4)
   const cars = []
 
   for (let i = 0; i < 5; i++) {

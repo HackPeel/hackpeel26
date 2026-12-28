@@ -51,6 +51,7 @@ export default function Ride({ still, onMove, onStop }) {
     }
     const lost = (e) => {
       e.preventDefault()
+      canvas.dataset.lost = true
       ride = null
       setReady(false)
     }
@@ -97,12 +98,18 @@ export default function Ride({ still, onMove, onStop }) {
     // Signs in the scene are drawn with these fonts, so they must load first.
     const fonts = ['700 40px "Space Grotesk Variable"', '40px "Dela Gothic One"', '900 40px "Doto Variable"'].map((f) => document.fonts.load(f))
     Promise.all([import('./scene/ride.js'), ...fonts])
-      .then(([{ createRide }]) => {
+      .then(async ([{ createRide }]) => {
         if (dead) return
-        ride = createRide(canvas)
-        ride.advance(0)
+        const next = createRide(canvas)
+        next.resize(canvas.clientWidth, canvas.clientHeight)
+        next.advance(0)
+        await next.warm()
+        if (dead || canvas.dataset.lost) return next.dispose()
+        await next.tune()
+        if (dead || canvas.dataset.lost) return next.dispose()
+        ride = next
         resize()
-        ride.render(p)
+        last = performance.now()
         setReady(true)
       })
       .catch((error) => console.warn('3D scene unavailable, showing the 2D skyline.', error))

@@ -6,6 +6,9 @@ import { assemble, blocks, box, buildingMaterial, cyl, glass, grain, instances, 
 import { LENGTH, SPACING, at, elevation, heading, ribbon } from './path.js'
 import { SCHOOL } from './route.js'
 import { toonWater } from './water.js'
+import { buildLife, follow, lit, live } from './life.js'
+import { PLAIN } from './mirror.js'
+import { surfaced } from './surfaces.js'
 import { blow, buildFoliage, leafy } from './foliage.js'
 import { buildWoodlands } from './woodlands.js'
 
@@ -23,7 +26,7 @@ const SHORE = 18
 const grounds = [SCHOOL.d - 50, SCHOOL.d + 50]
 const atSchool = (d) => d > grounds[0] && d < grounds[1]
 
-export function buildWorld({ lite }) {
+export function buildWorld({ lite, sun }) {
   const root = new THREE.Group()
   const moving = []
   const rand = random(4308)
@@ -32,15 +35,30 @@ export function buildWorld({ lite }) {
   const paint = painted()
   const pane = glass()
   const parkedCars = []
+  const culled = []
+  // Wet asphalt, its painted lines, and dry paving
+  const asphalt = (color) => surfaced(matte(color), 'asphalt', { tile: 4.6, bump: 0.7, wet: 1 })
+  const paving = (color, wet = 0.6) => surfaced(matte(color), 'concrete', { tile: 5, wet })
 
-  const add = (object, { cast = true, receive = true } = {}) => {
+  // from, reach: the distances from the camera, measured to the middle, between which the object is drawn. mirrored: whether it shows in reflections.
+  const add = (object, { cast = true, receive = true, reach, from = 0, mirrored = true } = {}) => {
     object.castShadow = cast
     object.receiveShadow = receive
+    if (!mirrored) object.layers.set(PLAIN)
+    if (reach || from) {
+      if (!object.boundingSphere) object.computeBoundingSphere()
+      culled.push({ object, centre: object.boundingSphere.center, from, reach: reach ?? Infinity })
+    }
     root.add(object)
     return object
   }
-  const scatter = (geometry, material, items, flags) =>
-    blocks(geometry, material, items).forEach((mesh) => add(mesh, flags))
+  const scatter = (geometry, material, items, flags, size) =>
+    blocks(geometry, material, items, size).forEach((mesh) => add(mesh, flags))
+  // Full detail up close, a simpler stand-in further off
+  const layered = (near, far, material, items, swap, flags) => {
+    scatter(near, material, items, { ...flags, reach: swap }, 40)
+    scatter(far, material, items, { ...flags, from: swap }, 40)
+  }
   const model = (parts, d, u, y = 0, r = 0) => {
     const mesh = add(new THREE.Mesh(assemble(parts), paint))
     mesh.position.copy(V(d, u, y))
@@ -56,13 +74,14 @@ export function buildWorld({ lite }) {
   }
 
   // Ground, lake and road
-  const ground = add(new THREE.Mesh(box(1000, 3, 1300), matte('#7abf63', { roughness: 1, map: grain('30 70 20', [70, 90]) })), { cast: false })
+  const ground = add(new THREE.Mesh(box(1000, 3, 1300), surfaced(matte('#7abf63', { roughness: 1, map: grain('30 70 20', [70, 90]) }), 'turf', { tile: 5 })), { cast: false, mirrored: false })
   ground.position.set(0, -1.56, -650 + 18)
-  const lake = toonWater(SHORE)
+  const lake = toonWater(SHORE, sun)
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 900), lake)
   moving.push((t) => { lake.uniforms.time.value = t })
   water.rotation.x = -Math.PI / 2
   water.position.set(0, -1.1, 460)
+  water.layers.set(PLAIN)
   root.add(water)
   const shoreline = add(new THREE.Mesh(assemble([
     [box(1000, 1.5, 1.4), '#dfe5ea', [0, -0.6, SHORE]],
@@ -71,25 +90,25 @@ export function buildWorld({ lite }) {
   shoreline.frustumCulled = false
 
   const flat = (y) => () => y
-  const strip = (u0, u1, y, color, from = -12, to = LENGTH + 40) =>
-    add(new THREE.Mesh(ribbon(from, to, u0, u1, flat(y)), matte(color)), { cast: false })
-  strip(-14, 14, 0.0, '#e6eef3')
+  const strip = (u0, u1, y, color, from = -12, to = LENGTH + 40, finish = asphalt) =>
+    add(new THREE.Mesh(ribbon(from, to, u0, u1, flat(y)), finish(color)), { cast: false, mirrored: false })
+  strip(-14, 14, 0.0, '#e6eef3', undefined, undefined, paving)
   strip(-10.4, -2.6, 0.04, '#46566b')
   strip(2.6, 10.4, 0.04, '#46566b')
-  strip(-2.4, 2.4, 0.06, '#b4c6d4')
+  strip(-2.4, 2.4, 0.06, '#b4c6d4', undefined, undefined, paving)
   // Curbs break at every cross street.
   const curbs = []
   const edges = [-12, ...crossings.flatMap((c) => [c - HALF, c + HALF]), LENGTH + 40]
   for (let i = 0; i < edges.length; i += 2) {
     for (const u of [-10.7, -2.6, 2.3, 10.4]) curbs.push(ribbon(edges[i], edges[i + 1], u, u + 0.3, flat(0.1)))
   }
-  add(new THREE.Mesh(mergeGeometries(curbs), matte('#f2f6fa')), { cast: false })
+  add(new THREE.Mesh(mergeGeometries(curbs), matte('#f2f6fa')), { cast: false, mirrored: false })
 
   const dashes = []
   for (let d = 0; d < LENGTH + 30; d += 5) {
     if (!onCrossing(d, 4)) for (const u of [-6.5, 6.5]) dashes.push({ p: V(d, u, 0.07), r: heading(d) })
   }
-  scatter(box(0.14, 0.02, 2), matte('#f4efe2'), dashes, { cast: false })
+  scatter(box(0.14, 0.02, 2), asphalt('#fff8ea'), dashes, { cast: false, mirrored: false, reach: 260 })
 
   intersections()
 
@@ -152,7 +171,7 @@ export function buildWorld({ lite }) {
     [cyl(0.07, 0.1, 5.2, 6), '#3f6080', [0, 2.6, 0]],
     [box(1.6, 0.08, 0.1), '#3f6080', [0.8, 5.2, 0]],
   ]), paint, lamps)
-  scatter(box(0.6, 0.12, 0.26).translate(1.4, 5.1, 0), matte('#ffffff'), lamps, { cast: false, receive: false })
+  scatter(box(0.6, 0.12, 0.26).translate(1.4, 5.1, 0), lit('#fff0cf', 2.1), lamps, { cast: false, receive: false, reach: 300 })
 
   // Keep-out zones for hand-built scenes: [from, to, uMin, uMax]
   const reserved = [
@@ -358,8 +377,8 @@ export function buildWorld({ lite }) {
   const leaves = leafy(0.008)
   const loose = lite ? 0 : 26
   moving.push(blow)
-  scatter(treeCrown(3, false, loose), leaves, trees.filter((_, i) => i % 2))
-  scatter(treeCrown(8, false, loose), leaves, trees.filter((_, i) => !(i % 2)))
+  const crowns = [3, 8].map((seed) => [treeCrown(seed, false, loose), treeCrown(seed, false, 0, 1)])
+  crowns.forEach((c, k) => layered(...c, leaves, trees.filter((_, i) => i % 2 !== k), 85))
   scatter(cyl(0.14, 0.2, 1.5, 6).translate(0, 0.75, 0), matte('#7a5745'), trees)
 
   neighbourhoods()
@@ -379,9 +398,11 @@ export function buildWorld({ lite }) {
   cityCentre()
   courtneypark()
   bramptonGateway()
+  buildLife({ V, add, scatter, paint, buildings, crossing: onCrossing, lite })
+  moving.push(live)
   const foliage = buildFoliage({ V, scatter, lite })
   const open = (d, u, r) => !blocked(d, u, r)
-  buildWoodlands({ V, add, model, label, scatter, strip, paint, leaf, foliage, open, crossings, lite })
+  buildWoodlands({ V, layered, crowns, asphalt, paving, add, model, label, scatter, strip, paint, leaf, foliage, open, crossings, lite })
   // Greenery in every gap between buildings, thickest beside the line, and in the lakeside park
   for (const side of [-1, 1]) {
     foliage.sow(900, [2, LENGTH + 30], [side * 14.6, side * 38], open)
@@ -396,8 +417,8 @@ export function buildWorld({ lite }) {
     // 400 wide, or from the school's side of Erindale Station Rd eastward
     const spots = crossings.map((d) => (atSchool(d) ? { p: V(d, 69.5, 0), s: [261 / 400, 1, 1], r: r(d) } : { p: V(d, 0, 0), r: r(d) }))
     // Sidewalk, asphalt and side streets
-    scatter(box(400, 0.03, HALF * 2 + 4).translate(0, 0, 0), matte('#e6eef3'), spots, { cast: false })
-    scatter(box(400, 0.03, HALF * 2).translate(0, 0.058, 0), matte('#46566b'), spots, { cast: false })
+    scatter(box(400, 0.03, HALF * 2 + 4).translate(0, 0, 0), paving('#e6eef3'), spots, { cast: false, mirrored: false })
+    scatter(box(400, 0.03, HALF * 2).translate(0, 0.058, 0), asphalt('#46566b'), spots, { cast: false, mirrored: false })
     for (const k of SIDE_STREETS) {
       for (const side of [-1, 1]) {
         const before = Math.max(...crossings.filter((c) => c < grounds[0]))
@@ -418,10 +439,11 @@ export function buildWorld({ lite }) {
         stopBars.push({ p: V(d - side * (HALF + 4.4), side * 6.5, 0.075), r: r(d) })
       }
     })
-    const white = matte('#ffffff')
-    scatter(box(0.6, 0.02, 3), white, bars, { cast: false })
-    scatter(box(0.14, 0.02, 2), white, lines, { cast: false })
-    scatter(box(7.2, 0.02, 0.45), white, stopBars, { cast: false })
+    const white = asphalt('#ffffff')
+    const mark = { cast: false, mirrored: false, reach: 260 }
+    scatter(box(0.6, 0.02, 3), white, bars, mark)
+    scatter(box(0.14, 0.02, 2), white, lines, mark)
+    scatter(box(7.2, 0.02, 0.45), white, stopBars, mark)
 
     // Signals. Hurontario has the green, so cross traffic waits.
     const masts = []
@@ -450,6 +472,13 @@ export function buildWorld({ lite }) {
       ...head(0.1, 3.7, 0, true),
       [soft(0.4, 0.9, 0.5, 0.08), dark, [0, 1.3, 0.1]],
     ]), paint, masts)
+    // The lamp that is on, just in front of its lens
+    const bulb = new THREE.MeshBasicMaterial({ vertexColors: true })
+    bulb.color.setScalar(3)
+    scatter(assemble([
+      ...[3.4, 7.2].map((x) => [cyl(0.17, 0.17, 0.03, 14), '#38ff9a', [x, 5.1, 0.35], [Math.PI / 2, 0, 0]]),
+      [cyl(0.17, 0.17, 0.03, 14), '#ff3b36', [0.45, 4.2, 0], [0, 0, Math.PI / 2]],
+    ]), bulb, masts, { cast: false, receive: false })
 
     // Street name blades: on the signal arm and on corner posts
     const blade = { h: 0.86, bg: '#2f8fe0', edge: '#ffffff', size: 0.56, radius: 0.18, res: 512 }
@@ -541,9 +570,9 @@ export function buildWorld({ lite }) {
         }
       }
     }
-    const quiet = { cast: false }
+    const quiet = { cast: false, reach: 340 }
     const facade = buildingMaterial()
-    scatter(unit, facade, homes, quiet)
+    scatter(unit, facade, homes, { cast: false })
     scatter(unit, facade, blocksOut)
     scatter(unit, facade, buildings)
     scatter(new THREE.ConeGeometry(0.8, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), matte('#ffffff'), caps, quiet)
@@ -586,7 +615,7 @@ export function buildWorld({ lite }) {
     for (const [d, u] of [[-9, -20], [-4, -27], [3, -19], [9, -25], [-10, -33], [14, -20], [-8, 19], [-3, 27], [-10, 31]]) green.push([d, u])
     const plants = green.filter(([d, u]) => !onCrossing(d, 0.5) && !SIDE_STREETS.some((k) => Math.abs(Math.abs(u) - k) < 4.5))
       .map(([d, u]) => ({ p: V(d, u, 0), s: Array(3).fill(range(0.8, 1.5)), r: rand() * 6, c: pick(leaf) }))
-    scatter(treeCrown(5, true, loose), leaves, plants, quiet)
+    layered(treeCrown(5, true, loose), treeCrown(5, true, 0, 0), leaves, plants, 130, quiet)
     scatter(cyl(0.14, 0.2, 1.5, 5).translate(0, 0.75, 0), matte('#7a5745'), plants, quiet)
     const woods = []
     for (let d = -8; d < LENGTH + 210; d += lite ? 14 : 8) {
@@ -603,11 +632,14 @@ export function buildWorld({ lite }) {
       [cyl(3.4, 3.8, 1.2, 8), '#a9b0b8', [0, -0.2, 0]],
       [cyl(1.25, 2.1, 8, 4), '#ffffff', [0, 4.4, 0], [0, Math.PI / 4, 0]],
       [box(2.7, 0.3, 2.7), '#ff6a55', [0, 8.5, 0]],
-      [cyl(0.8, 0.8, 1.5, 8), '#bfeeff', [0, 9.4, 0]],
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => [box(0.08, 1.5, 0.08), '#ffffff', [Math.cos(i * Math.PI / 4) * 0.8, 9.4, Math.sin(i * Math.PI / 4) * 0.8]]),
       [cyl(0.1, 1.25, 1, 8), '#ff6a55', [0, 10.6, 0]],
       [box(0.9, 1.6, 0.2), '#ff6a55', [0, 1.2, -1.75]],
     ]
     model(lighthouse, -26, -12, -0.6)
+    const lantern = add(new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), lit('#ffe2a0', 4)), { cast: false, receive: false })
+    lantern.position.copy(V(-26, -12, 9.4))
+    moving.push((t) => lantern.material.color.set('#ffe2a0').multiplyScalar(2.2 + 2.4 * Math.max(Math.sin(t * 1.1), 0) ** 6))
     const moored = marina()
     const sail = (color) => {
       const s = new THREE.Shape([[0, 0], [2.4, 0], [0, 5.4]].map(([x, y]) => new THREE.Vector2(x, y)))
@@ -954,6 +986,7 @@ export function buildWorld({ lite }) {
     const items = cars.map(({ d, u }) => ({ p: V(d, u, 0), c: pick(paints) }))
     const bodies = add(instances(car, paint, items))
     const lights = add(instances(beams, new THREE.MeshBasicMaterial({ vertexColors: true }), items.map(({ p }) => ({ p }))), { cast: false, receive: false })
+    lights.material.color.setScalar(2.8)
     bodies.frustumCulled = lights.frustumCulled = false
     const o = new THREE.Object3D()
     moving.push((t) => {
@@ -969,5 +1002,16 @@ export function buildWorld({ lite }) {
     })
   }
 
-  return { root, tick: (t) => moving.forEach((f) => f(t)) }
+  return {
+    root,
+    tick: (t) => moving.forEach((f) => f(t)),
+    // Skip detail too far from the camera to see
+    follow,
+    cull(eye, scale) {
+      for (const { object, centre, from, reach } of culled) {
+        const away = centre.distanceTo(eye) / scale
+        object.visible = away >= from && away < reach
+      }
+    },
+  }
 }

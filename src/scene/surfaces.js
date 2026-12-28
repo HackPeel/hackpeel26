@@ -1,0 +1,149 @@
+import * as THREE from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+
+// Physically based surface textures, drawn on the GPU at start-up so nothing has to be downloaded.
+// Each one tiles and packs: red and green = slope, blue = roughness, alpha = shade (0.5 leaves the colour alone).
+const KINDS = ['asphalt', 'concrete', 'turf', 'plaster', 'puddles']
+export const maps = Object.fromEntries(KINDS.map((k) => [k, { value: null }]))
+
+// Shared with every wet surface and the lake. mirror.js fills these in.
+export const mirror = {
+  map: { value: null },
+  matrix: { value: new THREE.Matrix4() },
+  road: { value: 0 },
+  lake: { value: 0 },
+}
+
+const painter = `
+  varying vec2 vUv;
+  float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  vec2 h22(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+  float vn(vec2 p, float per) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(mod(i, per)), h21(mod(i + vec2(1, 0), per)), f.x),
+               mix(h21(mod(i + vec2(0, 1), per)), h21(mod(i + vec2(1, 1), per)), f.x), f.y);
+  }
+  float fbm(vec2 uv, float per, int n) {
+    float a = 0.5, s = 0.0;
+    for (int i = 0; i < n; i++) { s += a * vn(uv * per, per); per *= 2.0; a *= 0.5; }
+    return s;
+  }
+  vec2 cells(vec2 uv, float per) {
+    vec2 p = uv * per, i = floor(p), f = fract(p), r = vec2(8.0);
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(x, y);
+      float d = length(g + h22(mod(i + g, per)) - f);
+      if (d < r.x) r = vec2(d, r.x); else r.y = min(r.y, d);
+    }
+    return r;
+  }
+  // Returns height, roughness and shade.
+  #if KIND == 0
+    vec3 surface(vec2 uv) {
+      float stone = 1.0 - smoothstep(0.1, 0.75, cells(uv, 72.0).x);
+      float worn = fbm(uv, 5.0, 4);
+      vec2 c = cells(uv + 0.05 * vec2(fbm(uv, 7.0, 4), fbm(uv + 0.31, 7.0, 4)), 3.0);
+      float crack = (1.0 - smoothstep(0.004, 0.022, c.y - c.x)) * smoothstep(0.42, 0.56, vn(uv * 4.0, 4.0));
+      return vec3(stone * 0.3 - crack * 1.1, 0.8 + 0.14 * worn, 0.34 + 0.22 * worn + 0.12 * stone - 0.16 * crack);
+    }
+  #elif KIND == 1
+    vec3 surface(vec2 uv) {
+      vec2 g = uv * 2.0, e = abs(fract(g) - 0.5);
+      float joint = smoothstep(0.482, 0.492, max(e.x, e.y));
+      float slab = h21(mod(floor(g), 2.0));
+      float fine = fbm(uv, 48.0, 3), stain = fbm(uv + 0.17, 5.0, 5);
+      return vec3(fine * 0.5 - joint * 1.6, 0.74 + 0.18 * stain, 0.36 + 0.05 * slab + 0.14 * stain + 0.07 * fine - 0.17 * joint);
+    }
+  #elif KIND == 2
+    vec3 surface(vec2 uv) {
+      float blade = fbm(uv, 42.0, 3);
+      float clump = fbm(uv + 0.23, 7.0, 4);
+      return vec3(blade * 1.7 + clump, 0.95, 0.2 + 0.34 * blade + 0.26 * clump);
+    }
+  #elif KIND == 3
+    vec3 surface(vec2 uv) {
+      float fine = fbm(uv, 56.0, 3), soft = fbm(uv + 0.4, 5.0, 4);
+      return vec3(fine * 0.35, 0.72 + 0.2 * soft, 0.42 + 0.11 * soft + 0.05 * fine);
+    }
+  #else
+    vec3 surface(vec2 uv) { return vec3(0.0, 0.0, fbm(uv, 6.0, 6)); }
+  #endif
+  void main() {
+    vec3 s = surface(vUv);
+    float e = 1.0 / SIZE;
+    vec2 slope = vec2(s.x - surface(vUv + vec2(e, 0.0)).x, s.x - surface(vUv + vec2(0.0, e)).x);
+    gl_FragColor = vec4(clamp(slope * 0.9, -0.5, 0.5) + 0.5, s.y, s.z);
+  }`
+
+export function paintSurfaces(renderer, size) {
+  const quad = new FullScreenQuad()
+  const targets = KINDS.map((kind, i) => {
+    const target = new THREE.WebGLRenderTarget(size, size, {
+      depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter,
+      wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+    })
+    quad.material = new THREE.ShaderMaterial({
+      defines: { KIND: i, SIZE: size.toFixed(1) },
+      blending: THREE.NoBlending,
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: painter,
+    })
+    renderer.setRenderTarget(target)
+    quad.render(renderer)
+    quad.material.dispose()
+    maps[kind].value = target.texture
+    return target
+  })
+  renderer.setRenderTarget(null)
+  quad.dispose()
+  return () => targets.forEach((t) => t.dispose())
+}
+
+// Lays a texture over flat ground by world position, so neighbouring meshes line up.
+// tile: metres per repeat. wet: 0 to 1, how much rain has pooled on it.
+export function surfaced(material, kind, { tile = 6, bump = 1, wet = 0 } = {}) {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      pbrMap: maps[kind], poolMap: maps.puddles,
+      mirrorMap: mirror.map, mirrorMatrix: mirror.matrix, mirrorOn: mirror.road,
+    })
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying float vUp;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 lay = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          lay = instanceMatrix * lay;
+        #endif
+        vW = (modelMatrix * lay).xyz;
+        vUp = objectNormal.y;`)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vW; varying float vUp;
+        uniform sampler2D pbrMap, poolMap, mirrorMap; uniform mat4 mirrorMatrix; uniform float mirrorOn;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec4 pbr = texture2D(pbrMap, vW.xz / ${tile.toFixed(2)});
+        float broad = texture2D(poolMap, vW.zx / 61.0 + 0.37).a;
+        diffuseColor.rgb *= pbr.a * 2.0 * (0.86 + 0.28 * broad);
+        float pool = 0.0, damp = 0.0;
+        ${wet ? `
+        float hollow = texture2D(poolMap, vW.xz / 37.0).a + (pbr.a - 0.5) * 0.06;
+        damp = smoothstep(0.46, 0.64, hollow) * ${wet.toFixed(2)};
+        pool = smoothstep(0.622, 0.645, hollow) * ${wet.toFixed(2)};
+        diffuseColor.rgb *= 1.0 - 0.42 * damp;` : ''}`)
+      .replace('#include <roughnessmap_fragment>', `
+        float roughnessFactor = mix(mix(pbr.b, 0.42, damp), 0.04, pool);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec2 slope = (pbr.rg - 0.5) * ${(bump * 1.6).toFixed(2)} * (1.0 - pool);
+        if (vUp > 0.9) normal = normalize((viewMatrix * vec4(slope.x, 1.0, slope.y, 0.0)).xyz);`)
+      .replace('#include <opaque_fragment>', `
+        ${wet ? `
+        vec4 seen = mirrorMatrix * vec4(vW.x, 0.05, vW.z, 1.0);
+        vec3 image = textureLod(mirrorMap, seen.xy / seen.w + slope * 0.04, roughnessFactor * 6.0).rgb;
+        float graze = pow(1.0 - saturate(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 3.0);
+        float shine = mix(0.35 * damp * graze, 0.16 + 0.8 * graze, pool) * step(0.9, vUp);
+        outgoingLight = mix(outgoingLight, image, shine * mirrorOn);` : ''}
+        #include <opaque_fragment>`)
+  }
+  material.customProgramCacheKey = () => `surface ${kind} ${tile} ${bump} ${wet}`
+  return material
+}
